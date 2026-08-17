@@ -74,7 +74,9 @@ Shader "RecycleGame/Lake Water"
                 float time = _Time.y * _WaveSpeed;
                 float wave = sin(input.positionWS.x * 0.18 + time) +
                              sin(input.positionWS.z * 0.24 - time * 1.3);
-                float cells = frac(sin(dot(floor(input.positionWS.xz * 0.22), float2(12.9898, 78.233))) * 43758.5453);
+                float cells = saturate(0.5 +
+                    sin(input.positionWS.x * 0.15 + time * 0.2) * 0.24 +
+                    sin(input.positionWS.z * 0.19 - time * 0.16) * 0.26);
 
                 half depthVariation = saturate(0.5 + wave * 0.12);
                 half3 color = lerp(_DeepColor.rgb, _BaseColor.rgb, depthVariation);
