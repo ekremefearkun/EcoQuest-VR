@@ -7,7 +7,7 @@ namespace Denizinyeri.Tools
     /// <summary>
     /// Meshy ile uretilen FBX modelleri VR icin optimize ederek ice alir ve
     /// Assets/Denizinyeri/Prefabs altinda kullanima hazir prefab uretir.
-    /// Menu: Tools > Denizinyeri > Meshy Modellerini Hazirla
+    /// Batch: -executeMethod Denizinyeri.Tools.MeshyImporter.PrepareBatch
     /// </summary>
     public static class MeshyImporter
     {
@@ -35,7 +35,6 @@ namespace Denizinyeri.Tools
             new Item("Meshy_bottle",   "P_Meshy_PetSise",  0.24f, true,  512)
         };
 
-        [MenuItem("Tools/Denizinyeri/Meshy Modellerini Hazirla", false, 10)]
         public static void PrepareMenu() => Prepare();
 
         public static void PrepareBatch()

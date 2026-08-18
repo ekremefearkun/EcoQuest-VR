@@ -13,26 +13,36 @@ Sınıf elle dizilmiş değil, kodla üretiliyor. Tüm geometri `Scripts/Editor`
 | Dosya | İşi |
 |---|---|
 | `MeshKit.cs` | Prosedürel mesh üretimi (pahlı kutu, silindir, küre, panel). Hepsi flat-shaded. |
-| `TextureKit.cs` | Zemin karosu, ahşap, duvar boyası, kara tahta, kutu etiketleri, posterler için tileable doku üretimi. |
+| `TextureKit.cs` | Zemin karosu, ahşap, duvar boyası, kara tahta, kutu etiketleri, posterler için tileable doku üretimi. Dokularda rastgele gürültü **yok** — eklendiğinde yüzeyler yakından kumlu görünüyordu. |
 | `ClassroomBuilder.cs` | Malzeme + prefab + sahne kurulumu ve ışık bake'i. |
 | `MeshyImporter.cs` | Meshy ile üretilen FBX modelleri VR için optimize edip prefaba çevirir. |
 | `ClassroomPreview.cs` | Sahneden sabit açılardan PNG önizleme ve hiyerarşi dökümü alır (hata ayıklama). |
 
-### Menü komutları (Unity içinde)
+### Araçlar nasıl çalıştırılır
 
+**Tools menüsü girişleri bilerek kaldırıldı.** `BuildAll()` sahneyi sıfırdan
+kurduğu için sahnede elle yapılan düzenlemeleri (silinen objeler, eklenen
+görseller) geri alır. Yanlışlıkla tıklanmasın diye araçlar yalnızca komut
+satırından çalışır:
+
+```bash
+"C:/Program Files/Unity/Hub/Editor/6000.3.11f1/Editor/Unity.exe" -batchmode -projectPath . -executeMethod Denizinyeri.Tools.ClassroomBuilder.RefreshTexturesBatch
 ```
-Tools > Denizinyeri > Sinifi Olustur              -> sahneyi sıfırdan üretir
-Tools > Denizinyeri > Isigi Bake Et               -> lightmap + ışık probu + yansıma probu bake
-Tools > Denizinyeri > Meshy Modellerini Hazirla   -> Models/ içindeki FBX'leri prefaba çevirir
-Tools > Denizinyeri > Onizleme Al                 -> 5 açıdan PNG render
-```
 
-Sıra önemli: **Sinifi Olustur → Meshy (gerekiyorsa) → Isigi Bake Et.**
-`Sinifi Olustur` sahneyi baştan kurduğu için lightmap'i siler; ondan sonra tekrar bake gerekir.
+| Metot | İşi | Sahneye dokunur mu? |
+|---|---|---|
+| `ClassroomBuilder.RefreshTexturesBatch` | Sadece doku PNG'lerini yeniden üretir | Hayır |
+| `ClassroomBuilder.BakeBatch` | Işığı bake eder | Sadece ışık verisi |
+| `ClassroomPreview.CaptureBatch -outDir <klasör>` | 5 açıdan PNG render + hiyerarşi dökümü | Hayır |
+| `MeshyImporter.PrepareBatch` | Models/ içindeki FBX'leri prefaba çevirir | Hayır |
+| `ClassroomBuilder.BuildBatch` | **Sahneyi sıfırdan kurar** | **Evet — her şeyi ezer** |
 
-Sahne düzenini değiştirmek istersen `ClassroomBuilder.BuildScene()` içindeki
-koordinatları değiştirip yeniden üret; elle yaptığın düzenlemeler yeniden
-üretimde kaybolur.
+Unity açıkken batch mod çalışmaz (aynı projeyi iki instance açamaz), önce
+Unity'yi kapat.
+
+Sahne düzenini kalıcı değiştirmek istersen `ClassroomBuilder.BuildScene()`
+içindeki koordinatları değiştir ve `BuildBatch` çalıştır — ama o noktadan
+sonra sahnede elle yaptığın her şey gider.
 
 ## Oda ölçüleri
 
@@ -81,3 +91,6 @@ atandı. Ölçek FBX'in kendi birimini koruyacak şekilde çarpılarak ayarlanı
 - Lightmap için her mesh'e `Unwrapping.GenerateSecondaryUVSet` ile UV2 üretiliyor.
 - Kara tahtadaki tebeşir çizimi 180° dönen duvar elemanı olduğu için yatayda
   aynalı görünür; içerik simetrik olduğundan sorun değil.
+- Malzemeler (.mat) yeniden üretilirken silinip yaratılır, yani GUID değişir ve
+  sahnedeki referanslar kopar. Bu yüzden doku güncellemesi ayrı tutuldu:
+  `RefreshTextures` yalnızca PNG içeriğini aynı yola yeniden yazar, GUID korunur.

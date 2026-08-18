@@ -11,7 +11,7 @@ namespace Denizinyeri.Tools
     /// <summary>
     /// "Denizinyeri" sinif levelini bastan sona uretir:
     /// dokular -> malzemeler -> mesh'ler -> prefablar -> sahne.
-    /// Menu: Tools > Denizinyeri > Sinifi Olustur
+    /// Batch: -executeMethod Denizinyeri.Tools.ClassroomBuilder.BuildBatch
     /// Uretilen her dosya Assets/Denizinyeri altinda kalir.
     /// </summary>
     public static class ClassroomBuilder
@@ -28,24 +28,61 @@ namespace Denizinyeri.Tools
         static Mats _m;
 
         // ==================================================================
-        // Menu girisleri
+        // NOT: Bu araclarin Tools menusu girisleri bilerek kaldirildi.
+        // BuildAll() sahneyi bastan kurar, yani sahnede elle yapilan
+        // duzenlemeleri (silinen objeler dahil) geri alir. Yanlislikla
+        // tiklanmasin diye araclar yalnizca komut satirindan calisir:
+        //
+        //   Unity.exe -batchmode -projectPath <proje>
+        //     -executeMethod Denizinyeri.Tools.ClassroomBuilder.BuildBatch
+        //
+        // Ayni sekilde: BakeBatch, RefreshTexturesBatch,
+        // MeshyImporter.PrepareBatch, ClassroomPreview.CaptureBatch
         // ==================================================================
-        [MenuItem("Tools/Denizinyeri/Sinifi Olustur", false, 0)]
-        public static void BuildMenu()
+
+        /// <summary>
+        /// Sadece doku PNG'lerini yeniden uretir. Malzemelere ve sahneye dokunmaz;
+        /// dosya yollari ayni kaldigi icin GUID'ler korunur, sahnedeki referanslar bozulmaz.
+        /// </summary>
+        public static void RefreshTextures()
         {
-            if (!EditorUtility.DisplayDialog("Denizinyeri",
-                    "Sinif sahnesi bastan uretilecek.\n\n" + ScenePath + " uzerine yazilacak. Devam?",
-                    "Uret", "Vazgec"))
-                return;
-            BuildAll();
-            EditorUtility.DisplayDialog("Denizinyeri", "Sinif hazir:\n" + ScenePath, "Tamam");
+            Directory.CreateDirectory(Root + "/Textures");
+            GenerateTextures();
+            AssetDatabase.Refresh();
+            Debug.Log("[Denizinyeri] Dokular yenilendi (sahneye dokunulmadi).");
         }
 
-        [MenuItem("Tools/Denizinyeri/Isigi Bake Et", false, 1)]
-        public static void BakeMenu()
+        public static void RefreshTexturesBatch()
         {
-            BakeLighting();
-            EditorUtility.DisplayDialog("Denizinyeri", "Isik bake tamamlandi.", "Tamam");
+            try
+            {
+                RefreshTextures();
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[Denizinyeri] Doku yenileme hatasi: " + e);
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+            }
+        }
+
+        /// <summary>Tum dokulari uretir; hem ilk kurulum hem de RefreshTextures bunu kullanir.</summary>
+        static void GenerateTextures()
+        {
+            TextureKit.FloorTile("T_ZeminKaro");
+            TextureKit.Wood("T_AhsapAcik", new Color(0.82f, 0.66f, 0.45f), new Color(0.66f, 0.48f, 0.30f));
+            TextureKit.Wood("T_AhsapKoyu", new Color(0.52f, 0.36f, 0.23f), new Color(0.36f, 0.24f, 0.15f));
+            TextureKit.WallPaint("T_DuvarBoya", new Color(0.88f, 0.87f, 0.82f));
+            TextureKit.WallPaint("T_Lambri", new Color(0.55f, 0.66f, 0.62f));
+            TextureKit.Chalkboard("T_KaraTahta");
+            TextureKit.BinLabel("T_EtiketMavi", new Color(0.16f, 0.38f, 0.72f));
+            TextureKit.BinLabel("T_EtiketSari", new Color(0.93f, 0.72f, 0.13f));
+            TextureKit.BinLabel("T_EtiketYesil", new Color(0.20f, 0.55f, 0.28f));
+            TextureKit.BinLabel("T_EtiketKirmizi", new Color(0.74f, 0.24f, 0.20f));
+            TextureKit.Poster("T_PosterA", new Color(0.96f, 0.95f, 0.90f), new Color(0.16f, 0.52f, 0.30f), 0);
+            TextureKit.Poster("T_PosterB", new Color(0.97f, 0.96f, 0.93f), new Color(0.20f, 0.24f, 0.30f), 1);
+            TextureKit.Poster("T_PosterC", new Color(0.90f, 0.94f, 0.97f), new Color(0.18f, 0.36f, 0.56f), 2);
+            TextureKit.SignBoard("T_Tabela");
         }
 
         /// <summary>
@@ -65,11 +102,11 @@ namespace Denizinyeri.Tools
             s.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
             s.mixedBakeMode = MixedLightingMode.Shadowmask;
             s.lightmapMaxSize = 2048;
-            s.lightmapResolution = 12f;
+            s.lightmapResolution = 20f;
             s.lightmapPadding = 8;
-            s.directSampleCount = 32;
-            s.indirectSampleCount = 256;
-            s.environmentSampleCount = 256;
+            s.directSampleCount = 64;
+            s.indirectSampleCount = 512;
+            s.environmentSampleCount = 512;
             s.maxBounces = 2;
             s.ao = true;
             s.aoMaxDistance = 0.7f;
@@ -167,12 +204,13 @@ namespace Denizinyeri.Tools
             {
                 var t = new Mats();
 
-                var texFloor = TextureKit.FloorTile("T_ZeminKaro");
-                var texWoodL = TextureKit.Wood("T_AhsapAcik", new Color(0.82f, 0.66f, 0.45f), new Color(0.66f, 0.48f, 0.30f));
-                var texWoodD = TextureKit.Wood("T_AhsapKoyu", new Color(0.52f, 0.36f, 0.23f), new Color(0.36f, 0.24f, 0.15f));
-                var texWall = TextureKit.WallPaint("T_DuvarBoya", new Color(0.88f, 0.87f, 0.82f));
-                var texWains = TextureKit.WallPaint("T_Lambri", new Color(0.55f, 0.66f, 0.62f));
-                var texBoard = TextureKit.Chalkboard("T_KaraTahta");
+                GenerateTextures();
+                var texFloor = Tex("T_ZeminKaro");
+                var texWoodL = Tex("T_AhsapAcik");
+                var texWoodD = Tex("T_AhsapKoyu");
+                var texWall = Tex("T_DuvarBoya");
+                var texWains = Tex("T_Lambri");
+                var texBoard = Tex("T_KaraTahta");
 
                 // Not: parlaklik (smoothness) bilerek dusuk tutuldu; yuksek degerlerde
                 // yatay yuzeyler gokyuzu yansimasini toplayip dokuyu yikiyor.
@@ -206,18 +244,18 @@ namespace Denizinyeri.Tools
                 t.BinGreen = Make("M_KutuYesil", new Color(0.20f, 0.55f, 0.28f), 0.22f);
                 t.BinRed = Make("M_KutuKirmizi", new Color(0.74f, 0.24f, 0.20f), 0.22f);
 
-                t.LabelBlue = Make("M_EtiketMavi", Color.white, 0.25f, 0f, TextureKit.BinLabel("T_EtiketMavi", new Color(0.16f, 0.38f, 0.72f)), 1f);
-                t.LabelYellow = Make("M_EtiketSari", Color.white, 0.25f, 0f, TextureKit.BinLabel("T_EtiketSari", new Color(0.93f, 0.72f, 0.13f)), 1f);
-                t.LabelGreen = Make("M_EtiketYesil", Color.white, 0.25f, 0f, TextureKit.BinLabel("T_EtiketYesil", new Color(0.20f, 0.55f, 0.28f)), 1f);
-                t.LabelRed = Make("M_EtiketKirmizi", Color.white, 0.25f, 0f, TextureKit.BinLabel("T_EtiketKirmizi", new Color(0.74f, 0.24f, 0.20f)), 1f);
+                t.LabelBlue = Make("M_EtiketMavi", Color.white, 0.25f, 0f, Tex("T_EtiketMavi"), 1f);
+                t.LabelYellow = Make("M_EtiketSari", Color.white, 0.25f, 0f, Tex("T_EtiketSari"), 1f);
+                t.LabelGreen = Make("M_EtiketYesil", Color.white, 0.25f, 0f, Tex("T_EtiketYesil"), 1f);
+                t.LabelRed = Make("M_EtiketKirmizi", Color.white, 0.25f, 0f, Tex("T_EtiketKirmizi"), 1f);
 
                 t.LampBody = Make("M_LambaGovde", new Color(0.70f, 0.72f, 0.75f), 0.40f, 0.35f);
                 t.LampGlow = MakeEmissive("M_LambaIsik", new Color(0.97f, 0.97f, 0.94f), new Color(1f, 0.97f, 0.88f) * 1.35f);
 
-                t.PosterA = Make("M_PosterA", Color.white, 0.10f, 0f, TextureKit.Poster("T_PosterA", new Color(0.96f, 0.95f, 0.90f), new Color(0.16f, 0.52f, 0.30f), 0), 1f);
-                t.PosterB = Make("M_PosterB", Color.white, 0.10f, 0f, TextureKit.Poster("T_PosterB", new Color(0.97f, 0.96f, 0.93f), new Color(0.20f, 0.24f, 0.30f), 1), 1f);
-                t.PosterC = Make("M_PosterC", Color.white, 0.10f, 0f, TextureKit.Poster("T_PosterC", new Color(0.90f, 0.94f, 0.97f), new Color(0.18f, 0.36f, 0.56f), 2), 1f);
-                t.Sign = Make("M_Tabela", Color.white, 0.12f, 0f, TextureKit.SignBoard("T_Tabela"), 1f);
+                t.PosterA = Make("M_PosterA", Color.white, 0.10f, 0f, Tex("T_PosterA"), 1f);
+                t.PosterB = Make("M_PosterB", Color.white, 0.10f, 0f, Tex("T_PosterB"), 1f);
+                t.PosterC = Make("M_PosterC", Color.white, 0.10f, 0f, Tex("T_PosterC"), 1f);
+                t.Sign = Make("M_Tabela", Color.white, 0.12f, 0f, Tex("T_Tabela"), 1f);
 
                 t.Leaf = Make("M_Yaprak", new Color(0.30f, 0.52f, 0.24f), 0.18f);
                 t.Pot = Make("M_Saksi", new Color(0.72f, 0.38f, 0.26f), 0.18f);
@@ -241,6 +279,9 @@ namespace Denizinyeri.Tools
 
                 return t;
             }
+
+            static Texture2D Tex(string name)
+                => AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/Textures/" + name + ".png");
 
             static Material Make(string name, Color c, float smooth, float metal = 0f, Texture2D tex = null, float tiling = 1f)
             {

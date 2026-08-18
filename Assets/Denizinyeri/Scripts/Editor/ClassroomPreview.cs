@@ -9,7 +9,6 @@ namespace Denizinyeri.Tools
 {
     /// <summary>
     /// Sinif sahnesinden sabit acilardan PNG onizleme alir.
-    /// Editorde: Tools > Denizinyeri > Onizleme Al
     /// Batch: -executeMethod Denizinyeri.Tools.ClassroomPreview.CaptureBatch -outDir &lt;klasor&gt;
     /// </summary>
     public static class ClassroomPreview
@@ -39,7 +38,6 @@ namespace Denizinyeri.Tools
             new Shot("05_ogretmen_kosesi", new Vector3(1.9f, 1.60f, 0.60f), new Vector3(-2.2f, 1.0f, 3.2f), 66f)
         };
 
-        [MenuItem("Tools/Denizinyeri/Onizleme Al", false, 20)]
         public static void CaptureMenu()
         {
             // Cikti da klasorun icinde kalsin

@@ -17,40 +17,57 @@ namespace Denizinyeri.Tools
             return Make(name, 256, 256, (x, y, rnd) =>
             {
                 float u = x / 256f, v = y / 256f;
-                // 2x2 karo, aralarinda derz
+                // 2x2 karo, aralarinda derz. Benek/gurultu bilerek yok:
+                // yakindan bakildiginda kumlu bir yuzey hissi veriyordu.
                 float gx = Mathf.Min(Frac(u * 2f), 1f - Frac(u * 2f));
                 float gy = Mathf.Min(Frac(v * 2f), 1f - Frac(v * 2f));
-                float grout = Mathf.SmoothStep(0f, 1f, Mathf.Min(gx, gy) / 0.012f);
+                float grout = Mathf.SmoothStep(0f, 1f, Mathf.Min(gx, gy) / 0.010f);
 
                 int tile = (Mathf.FloorToInt(u * 2f) + Mathf.FloorToInt(v * 2f)) % 2;
                 Color baseCol = tile == 0
-                    ? new Color(0.78f, 0.76f, 0.70f)
-                    : new Color(0.72f, 0.70f, 0.65f);
+                    ? new Color(0.815f, 0.800f, 0.755f)
+                    : new Color(0.790f, 0.775f, 0.730f);
 
-                float speck = (Noise(x * 0.9f, y * 0.9f, rnd) - 0.5f) * 0.10f;
-                baseCol += new Color(speck, speck, speck);
-                return Color.Lerp(new Color(0.55f, 0.54f, 0.50f), baseCol, grout);
+                return Color.Lerp(new Color(0.660f, 0.650f, 0.615f), baseCol, grout);
             });
         }
 
+        /// <summary>
+        /// Ahsap: tek yonde uzanan ince, duz damar cizgileri.
+        /// Sinus bant/dalga yok - dalgali desen yuzeyde kum tepecigi gibi okunuyordu.
+        /// Cizgi araliklari sabit tohumlu rastgelelikle degisiyor, boylece
+        /// tekrar eden bir bant hissi olusmuyor.
+        /// </summary>
         public static Texture2D Wood(string name, Color light, Color dark)
         {
-            return Make(name, 256, 256, (x, y, rnd) =>
+            const int S = 256;
+            var rnd = new System.Random(2024);
+            var line = new float[S];
+
+            int y = rnd.Next(4);
+            while (y < S)
             {
-                float grain = Mathf.Sin(y * 0.30f + Mathf.Sin(x * 0.05f) * 2.2f) * 0.5f + 0.5f;
-                grain = Mathf.Pow(grain, 2.2f);
-                float n = Noise(x * 0.5f, y * 2.5f, rnd);
-                float t = Mathf.Clamp01(grain * 0.65f + n * 0.35f);
-                return Color.Lerp(dark, light, t);
-            });
+                float strength = 0.30f + (float)rnd.NextDouble() * 0.70f;
+                int w = rnd.NextDouble() > 0.80 ? 2 : 1;      // arada bir daha kalin damar
+                for (int k = 0; k < w && y + k < S; k++)
+                    line[y + k] = Mathf.Max(line[y + k], strength);
+                y += 3 + rnd.Next(9);                          // 3-11 px arali
+            }
+
+            // Keskin piksel cizgisi kalmasin diye komsularla yumusat
+            var soft = new float[S];
+            for (int i = 0; i < S; i++)
+                soft[i] = line[(i + S - 1) % S] * 0.25f + line[i] * 0.50f + line[(i + 1) % S] * 0.25f;
+
+            return Make(name, S, S, (px, py, _) => Color.Lerp(light, dark, soft[py] * 0.32f));
         }
 
         public static Texture2D WallPaint(string name, Color c)
         {
             return Make(name, 128, 128, (x, y, rnd) =>
             {
-                float n = (Noise(x * 1.7f, y * 1.7f, rnd) - 0.5f) * 0.05f;
-                return c + new Color(n, n, n);
+                // Duz boya. Onceden eklenen gurultu, duvarda portakal kabugu dokusu yapiyordu.
+                return c;
             });
         }
 
@@ -106,11 +123,10 @@ namespace Denizinyeri.Tools
             {
                 for (int x = 0; x < W; x++)
                 {
-                    float n = (float)rnd.NextDouble();
-                    Color c = new Color(0.10f, 0.22f, 0.16f) + new Color(n, n, n) * 0.03f;
-                    // Silinmis tebesir bulutlari
-                    float smear = Mathf.PerlinNoise(x * 0.012f, y * 0.02f);
-                    if (smear > 0.62f) c += new Color(0.10f, 0.12f, 0.10f) * (smear - 0.62f) * 2.2f;
+                    Color c = new Color(0.10f, 0.22f, 0.16f);
+                    // Silinmis tebesir bulutlari (yumusak, piksel gurultusu yok)
+                    float smear = Mathf.PerlinNoise(x * 0.010f, y * 0.016f);
+                    if (smear > 0.66f) c += new Color(0.09f, 0.11f, 0.09f) * (smear - 0.66f) * 1.8f;
                     px[y * W + x] = c;
                 }
             }
@@ -293,6 +309,7 @@ namespace Denizinyeri.Tools
                 imp.filterMode = FilterMode.Bilinear;
                 imp.mipmapEnabled = true;
                 imp.anisoLevel = 4;
+                imp.textureCompression = TextureImporterCompression.CompressedHQ;
                 imp.maxTextureSize = 1024;
                 imp.SaveAndReimport();
             }
