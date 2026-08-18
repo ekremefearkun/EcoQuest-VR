@@ -3,9 +3,11 @@ using UnityEngine;
 public sealed class LakePollutionController : MonoBehaviour
 {
     [SerializeField] private Renderer waterRenderer;
+    [SerializeField] private Texture2D[] stageTextures;
     [SerializeField] private Transform[] deadFish;
     [SerializeField] private Vector3[] deadFishBaseScales;
     [SerializeField] private Vector3[] deadFishBasePositions;
+    [SerializeField, Min(0)] private int earlyDeadFishCount = 2;
     [SerializeField, Min(1f)] private float stageDuration = 16f;
     [SerializeField, Min(0.1f)] private float transitionDuration = 13f;
     [SerializeField] private bool advanceAutomatically = true;
@@ -49,6 +51,9 @@ public sealed class LakePollutionController : MonoBehaviour
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int DeepColorId = Shader.PropertyToID("_DeepColor");
+    private static readonly int StageTextureAId = Shader.PropertyToID("_StageTextureA");
+    private static readonly int StageTextureBId = Shader.PropertyToID("_StageTextureB");
+    private static readonly int TextureBlendId = Shader.PropertyToID("_TextureBlend");
     private static readonly int MurkyId = Shader.PropertyToID("_Murky");
     private static readonly int PollutionId = Shader.PropertyToID("_Pollution");
     private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
@@ -123,12 +128,20 @@ public sealed class LakePollutionController : MonoBehaviour
         ApplyPreviewStage(0);
     }
 
+    public void ConfigureTextures(Texture2D[] textures)
+    {
+        stageTextures = textures;
+        ApplyPreviewTexture(0);
+    }
+
     private void BeginStage(int stage)
     {
         if (runtimeWaterMaterial == null)
             return;
 
+        int previousStage = currentStage;
         currentStage = Mathf.Clamp(stage, 0, surfaceColors.Length - 1);
+        SetTransitionTextures(runtimeWaterMaterial, previousStage, currentStage);
         startSurfaceColor = currentSurfaceColor;
         startDeepColor = currentDeepColor;
         startMurkiness = currentMurkiness;
@@ -153,9 +166,13 @@ public sealed class LakePollutionController : MonoBehaviour
         currentPollution = Mathf.Lerp(startPollution, pollution[currentStage], easedProgress);
         currentOpacity = Mathf.Lerp(startOpacity, opacity[currentStage], easedProgress);
         ApplyWaterProperties(runtimeWaterMaterial);
+        runtimeWaterMaterial.SetFloat(TextureBlendId, easedProgress);
 
         if (progress >= 1f)
+        {
             isTransitioning = false;
+            SetImmediateTexture(runtimeWaterMaterial, currentStage);
+        }
     }
 
     private void ApplyStageImmediately(int stage)
@@ -167,6 +184,7 @@ public sealed class LakePollutionController : MonoBehaviour
         currentPollution = pollution[currentStage];
         currentOpacity = opacity[currentStage];
         ApplyWaterProperties(runtimeWaterMaterial);
+        SetImmediateTexture(runtimeWaterMaterial, currentStage);
         UpdateDeadFish();
     }
 
@@ -182,6 +200,40 @@ public sealed class LakePollutionController : MonoBehaviour
         currentPollution = pollution[stage];
         currentOpacity = opacity[stage];
         ApplyWaterProperties(material);
+        SetImmediateTexture(material, stage);
+    }
+
+    private void ApplyPreviewTexture(int stage)
+    {
+        Material material = waterRenderer != null ? waterRenderer.sharedMaterial : null;
+        if (material != null)
+            SetImmediateTexture(material, stage);
+    }
+
+    private void SetTransitionTextures(Material material, int fromStage, int toStage)
+    {
+        if (!HasStageTextures())
+            return;
+
+        material.SetTexture(StageTextureAId, stageTextures[Mathf.Clamp(fromStage, 0, stageTextures.Length - 1)]);
+        material.SetTexture(StageTextureBId, stageTextures[Mathf.Clamp(toStage, 0, stageTextures.Length - 1)]);
+        material.SetFloat(TextureBlendId, 0f);
+    }
+
+    private void SetImmediateTexture(Material material, int stage)
+    {
+        if (!HasStageTextures())
+            return;
+
+        Texture2D texture = stageTextures[Mathf.Clamp(stage, 0, stageTextures.Length - 1)];
+        material.SetTexture(StageTextureAId, texture);
+        material.SetTexture(StageTextureBId, texture);
+        material.SetFloat(TextureBlendId, 0f);
+    }
+
+    private bool HasStageTextures()
+    {
+        return stageTextures != null && stageTextures.Length > 0;
     }
 
     private void ApplyWaterProperties(Material material)
@@ -198,13 +250,15 @@ public sealed class LakePollutionController : MonoBehaviour
         if (deadFish == null || deadFishBaseScales == null || deadFishBasePositions == null)
             return;
 
-        float visibility = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.52f, 0.95f, currentPollution));
         for (int i = 0; i < deadFish.Length; i++)
         {
             Transform fish = deadFish[i];
             if (fish == null || i >= deadFishBaseScales.Length || i >= deadFishBasePositions.Length)
                 continue;
 
+            float visibility = i < earlyDeadFishCount
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.32f, 0.58f, currentPollution))
+                : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.66f, 0.95f, currentPollution));
             fish.localScale = deadFishBaseScales[i] * visibility;
             Vector3 position = deadFishBasePositions[i];
             position.y += Mathf.Sin(Time.time * 1.2f + i * 1.7f) * 0.12f * visibility;
