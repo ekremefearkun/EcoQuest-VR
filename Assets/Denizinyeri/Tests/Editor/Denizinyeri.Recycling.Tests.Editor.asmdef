@@ -1,0 +1,23 @@
+{
+  "name": "Denizinyeri.Recycling.Tests.Editor",
+  "rootNamespace": "Denizinyeri.Recycling.Tests",
+  "references": [
+    "Denizinyeri.Recycling.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

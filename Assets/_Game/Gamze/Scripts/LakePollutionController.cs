@@ -8,6 +8,12 @@ public sealed class LakePollutionController : MonoBehaviour
     [SerializeField] private Vector3[] deadFishBaseScales;
     [SerializeField] private Vector3[] deadFishBasePositions;
     [SerializeField, Min(0)] private int earlyDeadFishCount = 2;
+    [SerializeField] private Transform[] pollutionFoliage;
+    [SerializeField] private Vector3[] foliageBaseScales;
+    [SerializeField] private Vector3[] foliageBasePositions;
+    [SerializeField] private Transform[] floatingTrash;
+    [SerializeField] private Vector3[] trashBaseScales;
+    [SerializeField] private Vector3[] trashBasePositions;
     [SerializeField, Min(1f)] private float stageDuration = 16f;
     [SerializeField, Min(0.1f)] private float transitionDuration = 13f;
     [SerializeField] private bool advanceAutomatically = true;
@@ -73,6 +79,7 @@ public sealed class LakePollutionController : MonoBehaviour
     {
         UpdateTransition();
         UpdateDeadFish();
+        UpdateEnvironmentalGrowth();
 
         if (!advanceAutomatically)
             return;
@@ -132,6 +139,19 @@ public sealed class LakePollutionController : MonoBehaviour
     {
         stageTextures = textures;
         ApplyPreviewTexture(0);
+    }
+
+    public void ConfigureEnvironment(Transform[] foliage, Transform[] trash)
+    {
+        pollutionFoliage = foliage;
+        foliageBaseScales = new Vector3[foliage.Length];
+        foliageBasePositions = new Vector3[foliage.Length];
+        CacheAndHide(foliage, foliageBaseScales, foliageBasePositions);
+
+        floatingTrash = trash;
+        trashBaseScales = new Vector3[trash.Length];
+        trashBasePositions = new Vector3[trash.Length];
+        CacheAndHide(trash, trashBaseScales, trashBasePositions);
     }
 
     private void BeginStage(int stage)
@@ -264,6 +284,51 @@ public sealed class LakePollutionController : MonoBehaviour
             position.y += Mathf.Sin(Time.time * 1.2f + i * 1.7f) * 0.12f * visibility;
             fish.localPosition = position;
             fish.Rotate(Vector3.up, (4f + i) * Time.deltaTime * visibility, Space.World);
+        }
+    }
+
+    private void UpdateEnvironmentalGrowth()
+    {
+        float stageThreeGrowth = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.58f, currentPollution)) * 0.55f;
+        float stageFourGrowth = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.58f, 0.95f, currentPollution)) * 0.45f;
+        float foliageGrowth = stageThreeGrowth + stageFourGrowth;
+
+        if (pollutionFoliage != null && foliageBaseScales != null)
+        {
+            for (int i = 0; i < pollutionFoliage.Length; i++)
+            {
+                if (pollutionFoliage[i] == null || i >= foliageBaseScales.Length)
+                    continue;
+
+                pollutionFoliage[i].localScale = foliageBaseScales[i] * foliageGrowth;
+            }
+        }
+
+        float trashVisibility = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.66f, 0.95f, currentPollution));
+        if (floatingTrash == null || trashBaseScales == null || trashBasePositions == null)
+            return;
+
+        for (int i = 0; i < floatingTrash.Length; i++)
+        {
+            Transform trash = floatingTrash[i];
+            if (trash == null || i >= trashBaseScales.Length || i >= trashBasePositions.Length)
+                continue;
+
+            trash.localScale = trashBaseScales[i] * trashVisibility;
+            Vector3 position = trashBasePositions[i];
+            position.y += Mathf.Sin(Time.time * 0.9f + i * 1.3f) * 0.07f * trashVisibility;
+            trash.localPosition = position;
+            trash.Rotate(Vector3.up, (2f + i * 0.4f) * Time.deltaTime * trashVisibility, Space.World);
+        }
+    }
+
+    private static void CacheAndHide(Transform[] targets, Vector3[] scales, Vector3[] positions)
+    {
+        for (int i = 0; i < targets.Length; i++)
+        {
+            scales[i] = targets[i].localScale;
+            positions[i] = targets[i].localPosition;
+            targets[i].localScale = Vector3.zero;
         }
     }
 }
