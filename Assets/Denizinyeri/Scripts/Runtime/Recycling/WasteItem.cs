@@ -10,8 +10,10 @@ namespace Denizinyeri.Recycling
     {
         [SerializeField] private WasteCategory category;
         [SerializeField] private string displayName = "Atık";
-        [SerializeField, Min(0.05f)] private float returnDelay = 0.75f;
         [SerializeField, Min(0.05f)] private float acceptAnimationDuration = 0.3f;
+        [SerializeField, Min(0.05f)] private float rejectLockDuration = 0.65f;
+        [SerializeField, Min(0.1f)] private float rejectSpeed = 2.4f;
+        [SerializeField, Min(0f)] private float rejectLift = 1.15f;
 
         private Rigidbody body;
         private XRGrabInteractable grabInteractable;
@@ -21,10 +23,12 @@ namespace Denizinyeri.Recycling
         private Vector3 spawnScale;
         private Coroutine activeRoutine;
         private bool spawnPoseCaptured;
+        private bool sortAttemptLocked;
 
         public WasteCategory Category => category;
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? category.ToTurkishName() + " atığı" : displayName;
         public bool IsResolved { get; private set; }
+        public bool CanBeSorted => !IsResolved && !sortAttemptLocked && isActiveAndEnabled;
 
         private void Awake()
         {
@@ -59,18 +63,40 @@ namespace Denizinyeri.Recycling
                 return;
 
             IsResolved = true;
+            sortAttemptLocked = true;
             StopActiveRoutine();
             ForceRelease();
             SetPhysicsActive(false);
             activeRoutine = StartCoroutine(AnimateAccepted(destination));
         }
 
-        public void Reject()
+        public bool TryBeginSortAttempt()
         {
-            if (IsResolved || activeRoutine != null)
+            if (!CanBeSorted)
+                return false;
+
+            sortAttemptLocked = true;
+            return true;
+        }
+
+        public void Reject(Vector3 outwardDirection)
+        {
+            if (IsResolved)
                 return;
 
-            activeRoutine = StartCoroutine(ReturnAfterDelay());
+            StopActiveRoutine();
+            sortAttemptLocked = true;
+            ForceRelease();
+            SetPhysicsActive(true);
+
+            Vector3 planarDirection = Vector3.ProjectOnPlane(outwardDirection, Vector3.up);
+            if (planarDirection.sqrMagnitude < 0.001f)
+                planarDirection = Vector3.back;
+
+            body.linearVelocity = planarDirection.normalized * rejectSpeed + Vector3.up * rejectLift;
+            body.angularVelocity = Vector3.Cross(Vector3.up, planarDirection.normalized) * 3.5f;
+            body.WakeUp();
+            activeRoutine = StartCoroutine(UnlockAfterReject());
         }
 
         public void ReturnToSpawn()
@@ -80,6 +106,7 @@ namespace Denizinyeri.Recycling
                 CaptureSpawnPose();
 
             IsResolved = false;
+            sortAttemptLocked = false;
             gameObject.SetActive(true);
             ForceRelease();
             transform.SetPositionAndRotation(spawnPosition, spawnRotation);
@@ -90,11 +117,11 @@ namespace Denizinyeri.Recycling
             body.Sleep();
         }
 
-        private IEnumerator ReturnAfterDelay()
+        private IEnumerator UnlockAfterReject()
         {
-            yield return new WaitForSeconds(returnDelay);
+            yield return new WaitForSeconds(rejectLockDuration);
             activeRoutine = null;
-            ReturnToSpawn();
+            sortAttemptLocked = false;
         }
 
         private IEnumerator AnimateAccepted(Transform destination)

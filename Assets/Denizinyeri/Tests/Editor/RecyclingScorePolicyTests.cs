@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Denizinyeri.Recycling.Tests
 {
@@ -27,6 +28,26 @@ namespace Denizinyeri.Recycling.Tests
         public void Stars_RespectAccuracyAndSoftTimeTarget(float accuracy, float elapsed, float target, int expectedStars)
         {
             Assert.That(RecyclingScorePolicy.CalculateStars(accuracy, elapsed, target), Is.EqualTo(expectedStars));
+        }
+
+        [Test]
+        public void WasteItem_SortAttemptLockPreventsDuplicateTriggerProcessing()
+        {
+            GameObject gameObject = new("Waste item test");
+            try
+            {
+                WasteItem item = gameObject.AddComponent<WasteItem>();
+
+                Assert.That(item.TryBeginSortAttempt(), Is.True);
+                Assert.That(item.TryBeginSortAttempt(), Is.False);
+
+                item.ReturnToSpawn();
+                Assert.That(item.TryBeginSortAttempt(), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(gameObject);
+            }
         }
     }
 }

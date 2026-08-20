@@ -6,12 +6,14 @@ using UnityEngine.InputSystem;
 namespace Denizinyeri.Recycling
 {
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(RecyclingFeedbackAudio))]
     public sealed class RecyclingGameManager : MonoBehaviour
     {
         [Header("World-space UI")]
         [SerializeField] private TMP_Text scoreText;
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private TMP_Text instructionText;
+        [SerializeField] private RecyclingFeedbackAudio feedbackAudio;
 
         [Header("Round")]
         [SerializeField, Min(1f)] private float threeStarTargetSeconds = 120f;
@@ -31,6 +33,12 @@ namespace Denizinyeri.Recycling
         public int Combo => combo;
         public int TotalItemCount => items.Count;
         public bool IsRoundComplete => roundComplete;
+
+        private void Awake()
+        {
+            if (feedbackAudio == null)
+                feedbackAudio = GetComponent<RecyclingFeedbackAudio>();
+        }
 
         private void Start()
         {
@@ -74,7 +82,7 @@ namespace Denizinyeri.Recycling
 
         public void TrySort(WasteItem item, RecycleBin targetBin)
         {
-            if (roundComplete || item == null || targetBin == null || item.IsResolved)
+            if (roundComplete || item == null || targetBin == null || !item.TryBeginSortAttempt())
                 return;
 
             if (item.Category == targetBin.AcceptedCategory)
@@ -85,6 +93,7 @@ namespace Denizinyeri.Recycling
                 score += earnedScore;
                 item.Accept(targetBin.AcceptDestination);
                 targetBin.ShowFeedback(true);
+                feedbackAudio?.PlayCorrect();
                 SetStatus($"Doğru! {item.DisplayName}  +{earnedScore}", item.Category.ToDisplayColor());
 
                 if (correctCount >= items.Count)
@@ -94,8 +103,9 @@ namespace Denizinyeri.Recycling
             {
                 incorrectCount++;
                 combo = 0;
-                item.Reject();
+                item.Reject(targetBin.GetRejectDirection(item.transform.position));
                 targetBin.ShowFeedback(false);
+                feedbackAudio?.PlayIncorrect();
                 SetStatus($"{item.DisplayName}, {item.Category.ToTurkishName()} kutusuna gitmeli.", new Color(1f, 0.35f, 0.2f));
             }
 
@@ -108,7 +118,8 @@ namespace Denizinyeri.Recycling
             float elapsed = Time.time - roundStartTime;
             float accuracy = RecyclingScorePolicy.CalculateAccuracy(correctCount, incorrectCount);
             int stars = RecyclingScorePolicy.CalculateStars(accuracy, elapsed, threeStarTargetSeconds);
-            string starText = new string('★', stars) + new string('☆', 3 - stars);
+            string starText = $"{stars}/3 YILDIZ";
+            feedbackAudio?.PlayRoundComplete();
             SetStatus($"Demo tamamlandı!  {starText}  Doğruluk %{accuracy * 100f:0}", new Color(0.25f, 1f, 0.45f));
             if (instructionText != null)
                 instructionText.text = "Tekrar oynamak için klavyeden R tuşuna bas.";

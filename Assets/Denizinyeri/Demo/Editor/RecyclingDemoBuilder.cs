@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
@@ -20,8 +21,8 @@ namespace Denizinyeri.Recycling.Editor
         private const string DemoRoot = "Assets/Denizinyeri/Demo";
         private const string MaterialRoot = DemoRoot + "/Materials";
         private const string FontRoot = DemoRoot + "/Fonts";
-        private const string DemoFontPath = FontRoot + "/F_Demo_LiberationSans.asset";
-        private const string SourceFontPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset";
+        private const string DemoFontPath = FontRoot + "/F_Demo_TurkishDynamic.asset";
+        private const string SourceFontPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
         private const string ScenePath = DemoRoot + "/RecyclingDemo.unity";
         private const string XrRigPath = "Assets/VRTemplateAssets/Prefabs/Setup/Complete XR Origin Set Up Variant.prefab";
 
@@ -151,7 +152,9 @@ namespace Denizinyeri.Recycling.Editor
                 new Vector3(0f, -0.06f, 0f),
                 new Vector3(8f, 0.12f, 8f),
                 floorMaterial);
-            floor.AddComponent<TeleportationArea>();
+            TeleportationArea teleportationArea = floor.AddComponent<TeleportationArea>();
+            teleportationArea.interactionLayers = InteractionLayerMask.GetMask("Teleport");
+            teleportationArea.colliders.Add(floor.GetComponent<Collider>());
 
             CreateCube("BackWall", environment.transform, new Vector3(0f, 1.6f, 4f), new Vector3(8f, 3.2f, 0.12f), wallMaterial);
             CreateCube("LeftWall", environment.transform, new Vector3(-4f, 1.6f, 0f), new Vector3(0.12f, 3.2f, 8f), wallMaterial);
@@ -262,11 +265,21 @@ namespace Denizinyeri.Recycling.Editor
                 body.mass = definition.Mass;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                body.maxLinearVelocity = 8f;
+                body.maxAngularVelocity = 16f;
+                body.solverIterations = 12;
+                body.solverVelocityIterations = 4;
 
                 XRGrabInteractable grab = item.GetComponent<XRGrabInteractable>();
                 if (grab == null)
                     grab = item.AddComponent<XRGrabInteractable>();
                 grab.throwOnDetach = true;
+                grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+                grab.velocityDamping = 1f;
+                grab.velocityScale = 1f;
+                grab.angularVelocityDamping = 1f;
+                grab.angularVelocityScale = 1f;
+                grab.useDynamicAttach = true;
 
                 WasteItem wasteItem = item.GetComponent<WasteItem>();
                 if (wasteItem == null)
@@ -518,13 +531,34 @@ namespace Denizinyeri.Recycling.Editor
                 return fontAsset;
 
             EnsureFolder(FontRoot);
-            if (!AssetDatabase.CopyAsset(SourceFontPath, DemoFontPath))
-                throw new BuildFailedException($"Could not create isolated demo font from {SourceFontPath}.");
+            Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>(SourceFontPath);
+            if (sourceFont == null)
+                throw new BuildFailedException($"Turkish-compatible source font could not be loaded: {SourceFontPath}");
 
-            AssetDatabase.ImportAsset(DemoFontPath, ImportAssetOptions.ForceUpdate);
-            fontAsset = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(DemoFontPath);
-            if (fontAsset == null)
-                throw new BuildFailedException($"Demo font could not be loaded: {DemoFontPath}");
+            fontAsset = TMP_FontAsset.CreateFontAsset(
+                sourceFont,
+                90,
+                9,
+                GlyphRenderMode.SDFAA,
+                1024,
+                1024,
+                AtlasPopulationMode.Dynamic,
+                true);
+            fontAsset.name = "F_Demo_TurkishDynamic";
+            fontAsset.isMultiAtlasTexturesEnabled = true;
+            AssetDatabase.CreateAsset(fontAsset, DemoFontPath);
+            AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, fontAsset);
+
+            const string demoCharacters =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" +
+                "ÇĞİÖŞÜçğıöşüÂâÎîÛû" +
+                " .,;:!?%+-/()•";
+            if (!fontAsset.TryAddCharacters(demoCharacters, out string missingCharacters))
+                Debug.LogWarning($"[Denizinyeri] Demo font is missing characters: {missingCharacters}");
+
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
             return fontAsset;
         }
 
@@ -577,6 +611,22 @@ namespace Denizinyeri.Recycling.Editor
                 throw new BuildFailedException("XRInteractionManager is missing.");
             if (Object.FindFirstObjectByType<WasteResetZone>(FindObjectsInactive.Include) == null)
                 throw new BuildFailedException("WasteResetZone is missing.");
+
+            TeleportationArea teleportationArea = Object.FindFirstObjectByType<TeleportationArea>(FindObjectsInactive.Include);
+            int teleportMask = InteractionLayerMask.GetMask("Teleport");
+            if (teleportationArea == null || (teleportationArea.interactionLayers.value & teleportMask) == 0)
+                throw new BuildFailedException("Teleportation floor is not configured for the Teleport interaction layer.");
+            if (teleportationArea.colliders.Count == 0)
+                throw new BuildFailedException("Teleportation floor has no registered collider.");
+
+            if (Object.FindFirstObjectByType<RecyclingFeedbackAudio>(FindObjectsInactive.Include) == null)
+                throw new BuildFailedException("Correct/incorrect audio feedback is missing.");
+
+            foreach (XRGrabInteractable grab in grabs)
+            {
+                if (grab.GetComponent<WasteItem>() != null && grab.movementType != XRBaseInteractable.MovementType.VelocityTracking)
+                    throw new BuildFailedException($"{grab.name} is not using collision-safe velocity tracking.");
+            }
         }
     }
 }

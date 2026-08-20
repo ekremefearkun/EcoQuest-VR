@@ -51,13 +51,22 @@ namespace Denizinyeri.Recycling
                 ? other.attachedRigidbody.GetComponent<WasteItem>()
                 : other.GetComponentInParent<WasteItem>();
 
-            if (item == null || item.IsResolved)
+            if (item == null || !item.CanBeSorted)
                 return;
 
             if (gameManager == null)
                 gameManager = FindFirstObjectByType<RecyclingGameManager>();
 
             gameManager?.TrySort(item, this);
+        }
+
+        public Vector3 GetRejectDirection(Vector3 itemPosition)
+        {
+            Vector3 backward = Vector3.ProjectOnPlane(-transform.forward, Vector3.up).normalized;
+            Vector3 lateralOffset = Vector3.Project(itemPosition - transform.position, transform.right);
+            Vector3 lateralNudge = lateralOffset.sqrMagnitude > 0.01f ? lateralOffset.normalized * 0.15f : Vector3.zero;
+
+            return (backward + lateralNudge).normalized;
         }
 
         public void ShowFeedback(bool correct)

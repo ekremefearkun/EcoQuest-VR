@@ -9,10 +9,13 @@ tekrar üretilebilir bir VR oyun dilimi sağlar.
 - Mevcut atık ve kutu meshlerinden oluşan 8 temsilî atık
 - XR yakın/uzak tutma ve fiziksel fırlatma
 - Trigger tabanlı doğru/yanlış sınıflandırma
+- Doğru ve yanlış cevaplarda ayrı sesli geri bildirim
 - Puan, seri, hata, süre ve tur sonu yıldız değerlendirmesi
-- Yanlış kutuda güvenli başlangıç noktasına dönüş
+- Yanlış kutuda atığı hafifçe dışarı iten fiziksel geri bildirim
+- Aynı atığın eşzamanlı tetiklenmesini engelleyen işlem kilidi
 - Sahne dışına düşen atıklar için kurtarma alanı
-- Teleport zemini ve hazır VR rig
+- Türkçe karakter destekli dinamik dünya fontu
+- Teleport etkileşim katmanına bağlı zemin ve hazır VR rig
 
 ## Çalıştırma
 
