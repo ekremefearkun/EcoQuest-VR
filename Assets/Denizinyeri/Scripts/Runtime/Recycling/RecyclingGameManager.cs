@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Denizinyeri.Recycling
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(RecyclingFeedbackAudio))]
+    public sealed class RecyclingGameManager : MonoBehaviour
+    {
+        [Header("World-space UI")]
+        [SerializeField] private TMP_Text scoreText;
+        [SerializeField] private TMP_Text statusText;
+        [SerializeField] private TMP_Text instructionText;
+        [SerializeField] private RecyclingFeedbackAudio feedbackAudio;
+
+        [Header("Round")]
+        [SerializeField, Min(1f)] private float threeStarTargetSeconds = 120f;
+        [SerializeField] private bool allowKeyboardReset = true;
+
+        private readonly List<WasteItem> items = new();
+        private int correctCount;
+        private int incorrectCount;
+        private int combo;
+        private int score;
+        private float roundStartTime;
+        private bool roundComplete;
+
+        public int CorrectCount => correctCount;
+        public int IncorrectCount => incorrectCount;
+        public int Score => score;
+        public int Combo => combo;
+        public int TotalItemCount => items.Count;
+        public bool IsRoundComplete => roundComplete;
+
+        private void Awake()
+        {
+            if (feedbackAudio == null)
+                feedbackAudio = GetComponent<RecyclingFeedbackAudio>();
+        }
+
+        private void Start()
+        {
+            BeginRound();
+        }
+
+        private void Update()
+        {
+            if (allowKeyboardReset && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+                BeginRound();
+
+            if (!roundComplete)
+                UpdateScoreboard();
+        }
+
+        public void Configure(TMP_Text score, TMP_Text status, TMP_Text instruction)
+        {
+            scoreText = score;
+            statusText = status;
+            instructionText = instruction;
+        }
+
+        public void BeginRound()
+        {
+            RefreshItemList();
+            foreach (WasteItem item in items)
+                item.ReturnToSpawn();
+
+            correctCount = 0;
+            incorrectCount = 0;
+            combo = 0;
+            score = 0;
+            roundComplete = false;
+            roundStartTime = Time.time;
+
+            SetStatus("Atıkları doğru kutulara bırak.", Color.white);
+            if (instructionText != null)
+                instructionText.text = "Tut veya uzaktan çek • Kutunun içine bırak • R: turu sıfırla";
+            UpdateScoreboard();
+        }
+
+        public void TrySort(WasteItem item, RecycleBin targetBin)
+        {
+            if (roundComplete || item == null || targetBin == null || !item.TryBeginSortAttempt())
+                return;
+
+            if (item.Category == targetBin.AcceptedCategory)
+            {
+                combo++;
+                correctCount++;
+                int earnedScore = RecyclingScorePolicy.CalculateCorrectScore(combo);
+                score += earnedScore;
+                item.Accept(targetBin.AcceptDestination);
+                targetBin.ShowFeedback(true);
+                feedbackAudio?.PlayCorrect();
+                SetStatus($"Doğru! {item.DisplayName}  +{earnedScore}", item.Category.ToDisplayColor());
+
+                if (correctCount >= items.Count)
+                    CompleteRound();
+            }
+            else
+            {
+                incorrectCount++;
+                combo = 0;
+                item.Reject(targetBin.GetRejectDirection(item.transform.position));
+                targetBin.ShowFeedback(false);
+                feedbackAudio?.PlayIncorrect();
+                SetStatus($"{item.DisplayName}, {item.Category.ToTurkishName()} kutusuna gitmeli.", new Color(1f, 0.35f, 0.2f));
+            }
+
+            UpdateScoreboard();
+        }
+
+        private void CompleteRound()
+        {
+            roundComplete = true;
+            float elapsed = Time.time - roundStartTime;
+            float accuracy = RecyclingScorePolicy.CalculateAccuracy(correctCount, incorrectCount);
+            int stars = RecyclingScorePolicy.CalculateStars(accuracy, elapsed, threeStarTargetSeconds);
+            string starText = $"{stars}/3 YILDIZ";
+            feedbackAudio?.PlayRoundComplete();
+            SetStatus($"Demo tamamlandı!  {starText}  Doğruluk %{accuracy * 100f:0}", new Color(0.25f, 1f, 0.45f));
+            if (instructionText != null)
+                instructionText.text = "Tekrar oynamak için klavyeden R tuşuna bas.";
+        }
+
+        private void RefreshItemList()
+        {
+            items.Clear();
+            items.AddRange(FindObjectsByType<WasteItem>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            items.Sort((left, right) => string.CompareOrdinal(left.name, right.name));
+        }
+
+        private void UpdateScoreboard()
+        {
+            if (scoreText == null)
+                return;
+
+            float elapsed = Mathf.Max(0f, Time.time - roundStartTime);
+            scoreText.text =
+                $"PUAN  {score:0000}     KALAN  {Mathf.Max(0, items.Count - correctCount)}/{items.Count}\n" +
+                $"SERİ  x{combo}        HATA  {incorrectCount}        SÜRE  {elapsed:0}s";
+        }
+
+        private void SetStatus(string message, Color color)
+        {
+            if (statusText == null)
+                return;
+
+            statusText.text = message;
+            statusText.color = color;
+        }
+    }
+}
