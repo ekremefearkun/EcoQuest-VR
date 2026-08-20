@@ -169,3 +169,7 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# TerrainData assets use Unity's binary serialized-file format even when
+# Asset Serialization Mode is Force Text. Never normalize their line endings.
+**/*Terrain*.asset     binary !eol
