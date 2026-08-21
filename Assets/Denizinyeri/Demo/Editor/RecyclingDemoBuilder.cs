@@ -10,7 +10,12 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Climbing;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using Object = UnityEngine.Object;
 
@@ -371,6 +376,18 @@ namespace Denizinyeri.Recycling.Editor
                     if (child.name.StartsWith("Affordance Callout", StringComparison.Ordinal))
                         child.gameObject.SetActive(false);
                 }
+
+                foreach (NearFarInteractor interactor in rig.GetComponentsInChildren<NearFarInteractor>(true))
+                {
+                    if (interactor.interactionAttachController is not InteractionAttachController attachController)
+                        continue;
+
+                    attachController.useDistanceBasedVelocityScaling = false;
+                    attachController.useManipulationInput = true;
+                    attachController.manipulationYAxisMode = InteractionAttachController.ManipulationYAxisMode.Translate;
+                }
+
+                DisableLocomotionExceptTeleport(rig);
             }
             else
             {
@@ -386,6 +403,22 @@ namespace Denizinyeri.Recycling.Editor
             GameObject manager = new("XR Interaction Manager");
             manager.transform.SetParent(xrRoot, false);
             manager.AddComponent<XRInteractionManager>();
+        }
+
+        private static void DisableLocomotionExceptTeleport(GameObject rig)
+        {
+            DisableComponents<ContinuousMoveProvider>(rig);
+            DisableComponents<JumpProvider>(rig);
+            DisableComponents<ClimbProvider>(rig);
+            DisableComponents<GrabMoveProvider>(rig);
+            DisableComponents<TwoHandedGrabMoveProvider>(rig);
+            DisableComponents<ClimbTeleportInteractor>(rig);
+        }
+
+        private static void DisableComponents<T>(GameObject root) where T : Behaviour
+        {
+            foreach (T component in root.GetComponentsInChildren<T>(true))
+                component.enabled = false;
         }
 
         private static void CreateLighting(Transform parent)
@@ -626,6 +659,39 @@ namespace Denizinyeri.Recycling.Editor
             {
                 if (grab.GetComponent<WasteItem>() != null && grab.movementType != XRBaseInteractable.MovementType.VelocityTracking)
                     throw new BuildFailedException($"{grab.name} is not using collision-safe velocity tracking.");
+            }
+
+            foreach (NearFarInteractor interactor in Object.FindObjectsByType<NearFarInteractor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (interactor.interactionAttachController is not InteractionAttachController attachController)
+                    throw new BuildFailedException($"{interactor.name} has no configurable interaction attach controller.");
+                if (attachController.useDistanceBasedVelocityScaling)
+                    throw new BuildFailedException($"{interactor.name} still applies extra push/pull distance from controller velocity.");
+                if (!attachController.useManipulationInput ||
+                    attachController.manipulationYAxisMode != InteractionAttachController.ManipulationYAxisMode.Translate)
+                {
+                    throw new BuildFailedException($"{interactor.name} no longer supports joystick distance manipulation.");
+                }
+            }
+
+            ValidateDisabledLocomotion<ContinuousMoveProvider>("continuous movement");
+            ValidateDisabledLocomotion<JumpProvider>("jumping");
+            ValidateDisabledLocomotion<ClimbProvider>("climbing");
+            ValidateDisabledLocomotion<GrabMoveProvider>("grab movement");
+            ValidateDisabledLocomotion<TwoHandedGrabMoveProvider>("two-handed grab movement");
+            ValidateDisabledLocomotion<ClimbTeleportInteractor>("climb teleport movement");
+
+            TeleportationProvider teleportationProvider = Object.FindFirstObjectByType<TeleportationProvider>(FindObjectsInactive.Include);
+            if (teleportationProvider == null || !teleportationProvider.enabled || !teleportationProvider.gameObject.activeInHierarchy)
+                throw new BuildFailedException("Teleportation provider must remain enabled as the only positional locomotion mode.");
+        }
+
+        private static void ValidateDisabledLocomotion<T>(string featureName) where T : Behaviour
+        {
+            foreach (T component in Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (component.enabled && component.gameObject.activeInHierarchy)
+                    throw new BuildFailedException($"XR {featureName} is still enabled on {component.name}.");
             }
         }
     }

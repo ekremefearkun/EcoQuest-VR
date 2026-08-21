@@ -8,6 +8,7 @@ tekrar üretilebilir bir VR oyun dilimi sağlar.
 - Dört kategori: kâğıt, plastik, cam ve metal
 - Mevcut atık ve kutu meshlerinden oluşan 8 temsilî atık
 - XR yakın/uzak tutma ve fiziksel fırlatma
+- Uzaktan tutuşta joystick ile mesafe ayarı; kol hızından gelen ekstra itme/çekme kapalı
 - Trigger tabanlı doğru/yanlış sınıflandırma
 - Doğru ve yanlış cevaplarda ayrı sesli geri bildirim
 - Puan, seri, hata, süre ve tur sonu yıldız değerlendirmesi
@@ -16,6 +17,7 @@ tekrar üretilebilir bir VR oyun dilimi sağlar.
 - Sahne dışına düşen atıklar için kurtarma alanı
 - Türkçe karakter destekli dinamik dünya fontu
 - Teleport etkileşim katmanına bağlı zemin ve hazır VR rig
+- Konumsal hareket yalnızca teleport; sürekli yürüme, zıplama ve tırmanma kapalı
 
 ## Çalıştırma
 
