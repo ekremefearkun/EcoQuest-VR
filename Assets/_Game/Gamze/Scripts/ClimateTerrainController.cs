@@ -8,6 +8,7 @@ public sealed class ClimateTerrainController : MonoBehaviour
     [SerializeField, Min(1f)] private float stageDuration = 12f;
     [SerializeField, Min(0.1f)] private float heightTransitionDuration = 10f;
     [SerializeField, Min(0.1f)] private float textureTransitionDuration = 10f;
+    [SerializeField, Min(0.1f)] private float externalTransitionDuration = 4f;
     [SerializeField] private bool advanceAutomatically = true;
     [SerializeField] private bool loopStages;
     [SerializeField, Min(0)] private int currentStage;
@@ -24,8 +25,12 @@ public sealed class ClimateTerrainController : MonoBehaviour
     private bool isTextureTransitioning;
     private float[,,] textureBlendMap;
     private TerrainData runtimeTerrainData;
+    private bool externalControl;
+    private float displayedEnvironmentPollution;
+    private float targetEnvironmentPollution;
 
     public int CurrentStage => currentStage;
+    public float CurrentEnvironmentPollution => displayedEnvironmentPollution;
 
     private void Awake()
     {
@@ -43,6 +48,10 @@ public sealed class ClimateTerrainController : MonoBehaviour
         }
 
         ApplyStage(currentStage);
+        displayedEnvironmentPollution = climateStages != null && climateStages.Length > 1
+            ? currentStage / (float)(climateStages.Length - 1)
+            : 0f;
+        targetEnvironmentPollution = displayedEnvironmentPollution;
     }
 
     private void OnDestroy()
@@ -53,6 +62,12 @@ public sealed class ClimateTerrainController : MonoBehaviour
 
     private void Update()
     {
+        if (externalControl)
+        {
+            UpdateExternalEnvironment();
+            return;
+        }
+
         UpdateTerrainHeight();
         UpdateTextureBlend();
 
@@ -116,6 +131,48 @@ public sealed class ClimateTerrainController : MonoBehaviour
             SetTerrainHeight(stageHeight);
             SetTextureBlend(currentStage, currentStage, 1f);
         }
+    }
+
+    public void SetEnvironmentPollution(float normalizedPollution)
+    {
+        externalControl = true;
+        advanceAutomatically = false;
+        targetEnvironmentPollution = Mathf.Clamp01(normalizedPollution);
+        isHeightTransitioning = false;
+        isTextureTransitioning = false;
+    }
+
+    private void UpdateExternalEnvironment()
+    {
+        float step = Time.deltaTime / Mathf.Max(0.1f, externalTransitionDuration);
+        float nextPollution = Mathf.MoveTowards(
+            displayedEnvironmentPollution,
+            targetEnvironmentPollution,
+            step);
+        if (Mathf.Approximately(displayedEnvironmentPollution, nextPollution))
+            return;
+
+        displayedEnvironmentPollution = nextPollution;
+        ApplyContinuousEnvironment(displayedEnvironmentPollution);
+    }
+
+    private void ApplyContinuousEnvironment(float normalizedPollution)
+    {
+        if (targetTerrain == null || climateStages == null || climateStages.Length == 0)
+            return;
+
+        float stagePosition = Mathf.Clamp01(normalizedPollution) * (climateStages.Length - 1);
+        int fromStage = Mathf.FloorToInt(stagePosition);
+        int toStage = Mathf.Min(fromStage + 1, climateStages.Length - 1);
+        float blend = Mathf.SmoothStep(0f, 1f, stagePosition - fromStage);
+
+        currentStage = Mathf.RoundToInt(stagePosition);
+        float heightMultiplier = Mathf.Lerp(
+            GetHeightMultiplier(fromStage),
+            GetHeightMultiplier(toStage),
+            blend);
+        SetTerrainHeight(baseTerrainHeight * heightMultiplier);
+        SetTextureBlend(fromStage, toStage, blend);
     }
 
     private void BeginHeightTransition(float targetHeight)

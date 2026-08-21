@@ -7,6 +7,7 @@ public sealed class LakePollutionController : MonoBehaviour
     [SerializeField] private Transform[] deadFish;
     [SerializeField] private Vector3[] deadFishBaseScales;
     [SerializeField] private Vector3[] deadFishBasePositions;
+    [SerializeField] private Quaternion[] deadFishBaseRotations;
     [SerializeField, Min(0)] private int earlyDeadFishCount = 2;
     [SerializeField] private Transform[] pollutionFoliage;
     [SerializeField] private Vector3[] foliageBaseScales;
@@ -14,8 +15,10 @@ public sealed class LakePollutionController : MonoBehaviour
     [SerializeField] private Transform[] floatingTrash;
     [SerializeField] private Vector3[] trashBaseScales;
     [SerializeField] private Vector3[] trashBasePositions;
+    [SerializeField] private Quaternion[] trashBaseRotations;
     [SerializeField, Min(1f)] private float stageDuration = 16f;
     [SerializeField, Min(0.1f)] private float transitionDuration = 13f;
+    [SerializeField, Min(0.1f)] private float externalTransitionDuration = 4f;
     [SerializeField] private bool advanceAutomatically = true;
     [SerializeField] private bool loopStages;
     [SerializeField, Range(0, 3)] private int currentStage;
@@ -54,6 +57,9 @@ public sealed class LakePollutionController : MonoBehaviour
     private float startMurkiness;
     private float startPollution;
     private float startOpacity;
+    private bool externalControl;
+    private float displayedEnvironmentPollution;
+    private float targetEnvironmentPollution;
 
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int DeepColorId = Shader.PropertyToID("_DeepColor");
@@ -65,6 +71,7 @@ public sealed class LakePollutionController : MonoBehaviour
     private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
 
     public int CurrentStage => currentStage;
+    public float CurrentEnvironmentPollution => displayedEnvironmentPollution;
 
     private void Awake()
     {
@@ -72,11 +79,22 @@ public sealed class LakePollutionController : MonoBehaviour
             return;
 
         runtimeWaterMaterial = waterRenderer.material;
+        EnsureBaseRotations();
         ApplyStageImmediately(currentStage);
+        displayedEnvironmentPollution = currentStage / (float)(surfaceColors.Length - 1);
+        targetEnvironmentPollution = displayedEnvironmentPollution;
     }
 
     private void Update()
     {
+        if (externalControl)
+        {
+            UpdateExternalEnvironment();
+            UpdateDeadFish();
+            UpdateEnvironmentalGrowth();
+            return;
+        }
+
         UpdateTransition();
         UpdateDeadFish();
         UpdateEnvironmentalGrowth();
@@ -123,11 +141,13 @@ public sealed class LakePollutionController : MonoBehaviour
         deadFish = fish;
         deadFishBaseScales = new Vector3[fish.Length];
         deadFishBasePositions = new Vector3[fish.Length];
+        deadFishBaseRotations = new Quaternion[fish.Length];
 
         for (int i = 0; i < fish.Length; i++)
         {
             deadFishBaseScales[i] = fish[i].localScale;
             deadFishBasePositions[i] = fish[i].localPosition;
+            deadFishBaseRotations[i] = fish[i].localRotation;
             fish[i].localScale = Vector3.zero;
         }
 
@@ -151,7 +171,60 @@ public sealed class LakePollutionController : MonoBehaviour
         floatingTrash = trash;
         trashBaseScales = new Vector3[trash.Length];
         trashBasePositions = new Vector3[trash.Length];
+        trashBaseRotations = new Quaternion[trash.Length];
         CacheAndHide(trash, trashBaseScales, trashBasePositions);
+        for (int i = 0; i < trash.Length; i++)
+            trashBaseRotations[i] = trash[i].localRotation;
+    }
+
+    public void SetEnvironmentPollution(float normalizedPollution)
+    {
+        externalControl = true;
+        advanceAutomatically = false;
+        targetEnvironmentPollution = Mathf.Clamp01(normalizedPollution);
+        isTransitioning = false;
+    }
+
+    private void UpdateExternalEnvironment()
+    {
+        float step = Time.deltaTime / Mathf.Max(0.1f, externalTransitionDuration);
+        float nextPollution = Mathf.MoveTowards(
+            displayedEnvironmentPollution,
+            targetEnvironmentPollution,
+            step);
+        if (Mathf.Approximately(displayedEnvironmentPollution, nextPollution))
+            return;
+
+        displayedEnvironmentPollution = nextPollution;
+        ApplyContinuousEnvironment(displayedEnvironmentPollution);
+    }
+
+    private void ApplyContinuousEnvironment(float normalizedPollution)
+    {
+        if (runtimeWaterMaterial == null)
+            return;
+
+        float stagePosition = Mathf.Clamp01(normalizedPollution) * (surfaceColors.Length - 1);
+        int fromStage = Mathf.FloorToInt(stagePosition);
+        int toStage = Mathf.Min(fromStage + 1, surfaceColors.Length - 1);
+        float blend = Mathf.SmoothStep(0f, 1f, stagePosition - fromStage);
+
+        currentStage = Mathf.RoundToInt(stagePosition);
+        currentSurfaceColor = Color.Lerp(surfaceColors[fromStage], surfaceColors[toStage], blend);
+        currentDeepColor = Color.Lerp(deepColors[fromStage], deepColors[toStage], blend);
+        currentMurkiness = Mathf.Lerp(murkiness[fromStage], murkiness[toStage], blend);
+        currentPollution = Mathf.Lerp(pollution[fromStage], pollution[toStage], blend);
+        currentOpacity = Mathf.Lerp(opacity[fromStage], opacity[toStage], blend);
+        ApplyWaterProperties(runtimeWaterMaterial);
+
+        if (HasStageTextures())
+        {
+            int textureFromStage = Mathf.Clamp(fromStage, 0, stageTextures.Length - 1);
+            int textureToStage = Mathf.Clamp(toStage, 0, stageTextures.Length - 1);
+            runtimeWaterMaterial.SetTexture(StageTextureAId, stageTextures[textureFromStage]);
+            runtimeWaterMaterial.SetTexture(StageTextureBId, stageTextures[textureToStage]);
+            runtimeWaterMaterial.SetFloat(TextureBlendId, blend);
+        }
     }
 
     private void BeginStage(int stage)
@@ -283,7 +356,11 @@ public sealed class LakePollutionController : MonoBehaviour
             Vector3 position = deadFishBasePositions[i];
             position.y += Mathf.Sin(Time.time * 1.2f + i * 1.7f) * 0.12f * visibility;
             fish.localPosition = position;
-            fish.Rotate(Vector3.up, (4f + i) * Time.deltaTime * visibility, Space.World);
+            if (deadFishBaseRotations != null && i < deadFishBaseRotations.Length)
+            {
+                fish.localRotation = deadFishBaseRotations[i] *
+                                     Quaternion.Euler(0f, Time.time * (4f + i) * visibility, 0f);
+            }
         }
     }
 
@@ -318,7 +395,11 @@ public sealed class LakePollutionController : MonoBehaviour
             Vector3 position = trashBasePositions[i];
             position.y += Mathf.Sin(Time.time * 0.9f + i * 1.3f) * 0.07f * trashVisibility;
             trash.localPosition = position;
-            trash.Rotate(Vector3.up, (2f + i * 0.4f) * Time.deltaTime * trashVisibility, Space.World);
+            if (trashBaseRotations != null && i < trashBaseRotations.Length)
+            {
+                trash.localRotation = trashBaseRotations[i] *
+                                      Quaternion.Euler(0f, Time.time * (2f + i * 0.4f) * trashVisibility, 0f);
+            }
         }
     }
 
@@ -329,6 +410,23 @@ public sealed class LakePollutionController : MonoBehaviour
             scales[i] = targets[i].localScale;
             positions[i] = targets[i].localPosition;
             targets[i].localScale = Vector3.zero;
+        }
+    }
+
+    private void EnsureBaseRotations()
+    {
+        if (deadFish != null && (deadFishBaseRotations == null || deadFishBaseRotations.Length != deadFish.Length))
+        {
+            deadFishBaseRotations = new Quaternion[deadFish.Length];
+            for (int i = 0; i < deadFish.Length; i++)
+                deadFishBaseRotations[i] = deadFish[i] != null ? deadFish[i].localRotation : Quaternion.identity;
+        }
+
+        if (floatingTrash != null && (trashBaseRotations == null || trashBaseRotations.Length != floatingTrash.Length))
+        {
+            trashBaseRotations = new Quaternion[floatingTrash.Length];
+            for (int i = 0; i < floatingTrash.Length; i++)
+                trashBaseRotations[i] = floatingTrash[i] != null ? floatingTrash[i].localRotation : Quaternion.identity;
         }
     }
 }
