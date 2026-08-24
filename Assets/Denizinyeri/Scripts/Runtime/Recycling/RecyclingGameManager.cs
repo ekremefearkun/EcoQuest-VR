@@ -19,6 +19,9 @@ namespace Denizinyeri.Recycling
         [SerializeField, Min(1f)] private float threeStarTargetSeconds = 120f;
         [SerializeField] private bool allowKeyboardReset = true;
 
+        [SerializeField, Tooltip("Atanirsa tur basinda atiklar spawn noktalarinda yeniden dogar. Bos birakilirsa sahneye elle konmus atiklar kullanilir.")]
+        private WasteSpawner spawner;
+
         private readonly List<WasteItem> items = new();
         private int correctCount;
         private int incorrectCount;
@@ -61,8 +64,18 @@ namespace Denizinyeri.Recycling
             instructionText = instruction;
         }
 
+        public void SetSpawner(WasteSpawner wasteSpawner)
+        {
+            spawner = wasteSpawner;
+        }
+
         public void BeginRound()
         {
+            // Spawner varsa once yeni atiklari dogur, sonra listeyi topla; sirasi
+            // ters olursa tur bir onceki turun atiklariyla baslar.
+            if (spawner != null)
+                spawner.Respawn();
+
             RefreshItemList();
             foreach (WasteItem item in items)
                 item.ReturnToSpawn();

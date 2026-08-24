@@ -3,6 +3,7 @@
   "rootNamespace": "Denizinyeri.Recycling.Editor",
   "references": [
     "Denizinyeri.Recycling.Runtime",
+    "Denizinyeri.Recycling.Editor",
     "Unity.TextMeshPro",
     "Unity.XR.Interaction.Toolkit"
   ],
