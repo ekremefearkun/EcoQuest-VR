@@ -292,7 +292,7 @@ Transform:
   m_LocalScale: {x: 0.063083, y: 0.063083, z: 0.063083}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 666155053}
   m_LocalEulerAnglesHint: {x: 90.71399, y: -181.14, z: 0}
 --- !u!1001 &43676283
 PrefabInstance:
@@ -1774,6 +1774,9 @@ Transform:
   - {fileID: 1007850564}
   - {fileID: 328897637}
   - {fileID: 106989501}
+  - {fileID: 24162080}
+  - {fileID: 794601447}
+  - {fileID: 2131610665}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &723495719
@@ -2171,7 +2174,7 @@ Transform:
   m_LocalScale: {x: 0.063083, y: 0.063083, z: 0.063083}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 666155053}
   m_LocalEulerAnglesHint: {x: 90.71399, y: -181.14, z: 0}
 --- !u!1 &802506406
 GameObject:
@@ -6290,13 +6293,10 @@ Transform:
   m_LocalScale: {x: 0.063083, y: 0.063083, z: 0.063083}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 666155053}
   m_LocalEulerAnglesHint: {x: 90.71399, y: -181.14, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 666155053}
-  - {fileID: 24162080}
-  - {fileID: 794601447}
-  - {fileID: 2131610665}

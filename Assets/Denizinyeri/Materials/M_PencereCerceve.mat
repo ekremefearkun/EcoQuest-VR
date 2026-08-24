@@ -99,6 +99,9 @@ Material:
     - _DstBlendAlpha: 0
     - _EmissionOn: 0
     - _EnvironmentReflections: 1
+    - _GIPosterize: 0.55
+    - _GISmoothness: 0.12
+    - _GISteps: 4
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
