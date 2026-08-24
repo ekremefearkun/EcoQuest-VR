@@ -30,14 +30,16 @@ namespace Denizinyeri.Recycling.Editor
         private const string SourceFontPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
         private const string ScenePath = DemoRoot + "/RecyclingDemo.unity";
         private const string XrRigPath = "Assets/VRTemplateAssets/Prefabs/Setup/Complete XR Origin Set Up Variant.prefab";
+        private const string CatalogPath = DemoRoot + "/WasteCatalog.asset";
 
-        private static readonly Dictionary<WasteCategory, string> BinPrefabPaths = new()
-        {
-            { WasteCategory.Paper, "Assets/Denizinyeri/Prefabs/P_Kutu_Kagit.prefab" },
-            { WasteCategory.Plastic, "Assets/Denizinyeri/Prefabs/P_Kutu_Plastik.prefab" },
-            { WasteCategory.Glass, "Assets/Denizinyeri/Prefabs/P_Kutu_Cam.prefab" },
-            { WasteCategory.Metal, "Assets/Denizinyeri/Prefabs/P_Kutu_Metal.prefab" }
-        };
+        /// <summary>Masalara serpistirilen cop dogma noktasi sayisi.</summary>
+        private const int SpawnPointCount = 12;
+
+        /// <summary>
+        /// Kutu sirasi ve kategori bilgisi WasteCategoryExtensions'tan gelir; burada
+        /// tekrar edilmez. Yeni kategori eklemek icin tek dokunulacak yer orasidir.
+        /// </summary>
+        private static WasteCategory[] Categories => WasteCategoryExtensions.DisplayOrder;
 
         private static TMP_FontAsset demoFont;
 
@@ -66,7 +68,11 @@ namespace Denizinyeri.Recycling.Editor
             new("Assets/Denizinyeri/Prefabs/P_Cop_Sise.prefab", WasteCategory.Glass, "Cam şişe", 0.28f),
             new("Assets/Denizinyeri/Prefabs/P_Cop_Sise.prefab", WasteCategory.Glass, "İçecek şişesi", 0.28f),
             new("Assets/Denizinyeri/Prefabs/P_Cop_TenekeKutu.prefab", WasteCategory.Metal, "Teneke kutu", 0.18f),
-            new("Assets/Denizinyeri/Prefabs/P_Cop_TenekeKutu.prefab", WasteCategory.Metal, "Metal içecek kutusu", 0.18f)
+            new("Assets/Denizinyeri/Prefabs/P_Cop_TenekeKutu.prefab", WasteCategory.Metal, "Metal içecek kutusu", 0.18f),
+            new("Assets/Denizinyeri/Prefabs/P_Cop_ElmaCopu.prefab", WasteCategory.Organic, "Elma çöpü", 0.14f),
+            new("Assets/Denizinyeri/Prefabs/P_Cop_MuzKabugu.prefab", WasteCategory.Organic, "Muz kabuğu", 0.16f),
+            new("Assets/Denizinyeri/Prefabs/P_Cop_Pecete.prefab", WasteCategory.Household, "Kullanılmış peçete", 0.05f),
+            new("Assets/Denizinyeri/Prefabs/P_Cop_KirikSeramik.prefab", WasteCategory.Household, "Kırık seramik", 0.22f)
         };
 
         public static void BuildBatch()
@@ -175,8 +181,8 @@ namespace Denizinyeri.Recycling.Editor
             CreateLighting(environment.transform);
             RecyclingGameManager manager = gameplay.AddComponent<RecyclingGameManager>();
             CreateScoreboard(ui.transform, accentMaterial, manager);
-            CreateBins(gameplay.transform, ui.transform, manager);
-            CreateWasteItems(gameplay.transform);
+            CreateBins(gameplay.transform, ui.transform);
+            CreateSpawnSystem(gameplay.transform, manager);
             CreateResetZone(gameplay.transform);
             SetupXr(xr.transform);
 
@@ -184,120 +190,98 @@ namespace Denizinyeri.Recycling.Editor
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
 
-        private static void CreateBins(Transform gameplayRoot, Transform uiRoot, RecyclingGameManager manager)
+        private static void CreateBins(Transform gameplayRoot, Transform uiRoot)
         {
             GameObject bins = CreateGroup("RecycleBins", gameplayRoot);
-            WasteCategory[] categories =
-            {
-                WasteCategory.Paper,
-                WasteCategory.Plastic,
-                WasteCategory.Glass,
-                WasteCategory.Metal
-            };
+            WasteCategory[] categories = Categories;
 
-            float[] xPositions = { -2.25f, -0.75f, 0.75f, 2.25f };
+            // Alti kutu 1.35 m arayla: oda 8 m genis, kutu yaricapi ~0.26 m. Aralik
+            // bundan darsa ustteki kategori yazilari birbirine giriyor.
+            float[] xPositions = SpreadEvenly(categories.Length, 1.35f);
             for (int index = 0; index < categories.Length; index++)
             {
                 WasteCategory category = categories[index];
-                GameObject prefab = LoadRequiredPrefab(BinPrefabPaths[category]);
-                GameObject binVisual = (GameObject)PrefabUtility.InstantiatePrefab(prefab, bins.transform);
-                binVisual.name = $"Bin_{category}";
-                binVisual.transform.SetPositionAndRotation(new Vector3(xPositions[index], 0f, 2.55f), Quaternion.identity);
 
-                foreach (Collider sourceCollider in binVisual.GetComponentsInChildren<Collider>(true))
-                    sourceCollider.enabled = false;
+                // Kutu, sahneye elle konanla ayni sekilde kurulur: kok objede
+                // trigger + RecycleBin, "Gorsel" cocugunda degistirilebilir model.
+                GameObject bin = RecyclingSceneTools.CreateBin(
+                    category,
+                    new Vector3(xPositions[index], 0f, 2.55f),
+                    bins.transform);
 
-                Bounds bounds = CalculateRendererBounds(binVisual);
-                AddOpenBinColliders(binVisual.transform, bounds);
-
-                GameObject triggerObject = new($"Trigger_{category}");
-                triggerObject.transform.SetParent(binVisual.transform, true);
-                triggerObject.transform.position = new Vector3(bounds.center.x, bounds.center.y + bounds.extents.y * 0.22f, bounds.center.z);
-                BoxCollider trigger = triggerObject.AddComponent<BoxCollider>();
-                trigger.isTrigger = true;
-                trigger.size = new Vector3(
-                    Mathf.Max(0.25f, bounds.size.x * 0.68f),
-                    Mathf.Max(0.30f, bounds.size.y * 0.72f),
-                    Mathf.Max(0.25f, bounds.size.z * 0.68f));
-
-                GameObject destination = new($"AcceptDestination_{category}");
-                destination.transform.SetParent(binVisual.transform, true);
-                destination.transform.position = bounds.center - Vector3.up * bounds.extents.y * 0.15f;
-
-                RecycleBin recycleBin = triggerObject.AddComponent<RecycleBin>();
-                recycleBin.Configure(category, manager, destination.transform, binVisual.GetComponentsInChildren<Renderer>(true));
+                Bounds bounds = CalculateRendererBounds(bin);
 
                 CreateText(
                     $"Label_{category}",
                     uiRoot,
                     category.ToTurkishName().ToUpperInvariant(),
                     new Vector3(xPositions[index], bounds.max.y + 0.22f, 2.62f),
-                    new Vector2(1.2f, 0.3f),
-                    3.1f,
+                    new Vector2(1.3f, 0.3f),
+                    2.4f,
                     category.ToDisplayColor(),
                     TextAlignmentOptions.Center,
                     Quaternion.identity);
             }
         }
 
-        private static void CreateWasteItems(Transform gameplayRoot)
+        /// <summary>
+        /// Atiklar artik sabit yerlestirilmiyor: masalara spawn noktalari konur,
+        /// tur basinda WasteSpawner bunlarin uzerine listeden rastgele atik dogurur.
+        /// </summary>
+        private static WasteSpawner CreateSpawnSystem(Transform gameplayRoot, RecyclingGameManager manager)
         {
-            GameObject wasteRoot = CreateGroup("WasteItems", gameplayRoot);
-            float[] xPositions = { -2.45f, -0.82f, 0.82f, 2.45f };
+            GameObject pointRoot = CreateGroup("CopSpawnNoktalari", gameplayRoot);
+            const int columnCount = 6;
+            float[] xPositions = SpreadEvenly(columnCount, 1.08f);
+            const float tableTop = 0.78f;
 
-            for (int index = 0; index < WasteDefinitions.Length; index++)
+            for (int index = 0; index < SpawnPointCount; index++)
             {
-                WasteDefinition definition = WasteDefinitions[index];
-                GameObject prefab = LoadRequiredPrefab(definition.PrefabPath);
-                GameObject item = (GameObject)PrefabUtility.InstantiatePrefab(prefab, wasteRoot.transform);
-                item.name = $"Waste_{index + 1:00}_{definition.Category}";
-                item.transform.SetPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, index * 31f, 0f));
-
-                foreach (Collider sourceCollider in item.GetComponentsInChildren<Collider>(true))
-                    Object.DestroyImmediate(sourceCollider);
-
-                Bounds visualBounds = CalculateRendererBounds(item);
-                BoxCollider itemCollider = item.AddComponent<BoxCollider>();
-                itemCollider.center = item.transform.InverseTransformPoint(visualBounds.center);
-                itemCollider.size = new Vector3(
-                    Mathf.Max(0.08f, visualBounds.size.x),
-                    Mathf.Max(0.08f, visualBounds.size.y),
-                    Mathf.Max(0.08f, visualBounds.size.z));
-
-                Rigidbody body = item.GetComponent<Rigidbody>();
-                if (body == null)
-                    body = item.AddComponent<Rigidbody>();
-                body.mass = definition.Mass;
-                body.interpolation = RigidbodyInterpolation.Interpolate;
-                body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-                body.maxLinearVelocity = 8f;
-                body.maxAngularVelocity = 16f;
-                body.solverIterations = 12;
-                body.solverVelocityIterations = 4;
-
-                XRGrabInteractable grab = item.GetComponent<XRGrabInteractable>();
-                if (grab == null)
-                    grab = item.AddComponent<XRGrabInteractable>();
-                grab.throwOnDetach = true;
-                grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
-                grab.velocityDamping = 1f;
-                grab.velocityScale = 1f;
-                grab.angularVelocityDamping = 1f;
-                grab.angularVelocityScale = 1f;
-                grab.useDynamicAttach = true;
-
-                WasteItem wasteItem = item.GetComponent<WasteItem>();
-                if (wasteItem == null)
-                    wasteItem = item.AddComponent<WasteItem>();
-                wasteItem.Configure(definition.Category, definition.DisplayName);
-
-                int row = index / 4;
-                int column = index % 4;
-                float tableTop = 0.74f;
+                int row = index / columnCount;
+                int column = index % columnCount;
                 float z = row == 0 ? -0.65f : 0.45f;
-                item.transform.position = new Vector3(xPositions[column], tableTop - visualBounds.min.y + 0.015f, z);
-                wasteItem.CaptureSpawnPose();
+
+                GameObject point = RecyclingSceneTools.CreateSpawnPoint(
+                    new Vector3(xPositions[column], tableTop, z),
+                    pointRoot.transform);
+                point.name = $"CopSpawn_{index + 1:00}";
             }
+
+            GameObject spawnedRoot = CreateGroup("DoganAtiklar", gameplayRoot);
+            WasteSpawner spawner = gameplayRoot.gameObject.AddComponent<WasteSpawner>();
+
+            var serialized = new SerializedObject(spawner);
+            serialized.FindProperty("catalog").objectReferenceValue = GetOrCreateCatalog();
+            serialized.FindProperty("spawnParent").objectReferenceValue = spawnedRoot.transform;
+            serialized.FindProperty("spawnCount").intValue = 0;              // her noktaya bir tane
+            serialized.FindProperty("onlyCategoriesWithBins").boolValue = true;
+            serialized.FindProperty("guaranteeEachCategory").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            manager.SetSpawner(spawner);
+            return spawner;
+        }
+
+        /// <summary>
+        /// Demo atik listesi. Zaten varsa uzerine yazilmaz — elle eklenen modeller
+        /// ve degistirilen kategoriler korunur.
+        /// </summary>
+        private static WasteCatalog GetOrCreateCatalog()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<WasteCatalog>(CatalogPath);
+            if (existing != null)
+                return existing;
+
+            var catalog = ScriptableObject.CreateInstance<WasteCatalog>();
+            foreach (WasteDefinition definition in WasteDefinitions)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(definition.PrefabPath);
+                catalog.TryAddEntry(prefab, definition.Category, definition.DisplayName, definition.Mass);
+            }
+
+            AssetDatabase.CreateAsset(catalog, CatalogPath);
+            AssetDatabase.SaveAssets();
+            return catalog;
         }
 
         private static void CreateScoreboard(Transform uiRoot, Material boardMaterial, RecyclingGameManager manager)
@@ -319,7 +303,7 @@ namespace Denizinyeri.Recycling.Editor
             TextMeshPro score = CreateText(
                 "ScoreText",
                 uiRoot,
-                "PUAN  0000     KALAN  8/8",
+                $"PUAN  0000     KALAN  {WasteDefinitions.Length}/{WasteDefinitions.Length}",
                 new Vector3(0f, 2.40f, 3.78f),
                 new Vector2(5.2f, 0.34f),
                 3.2f,
@@ -387,7 +371,7 @@ namespace Denizinyeri.Recycling.Editor
                     attachController.manipulationYAxisMode = InteractionAttachController.ManipulationYAxisMode.Translate;
                 }
 
-                DisableLocomotionExceptTeleport(rig);
+                EnableWalking(rig);
             }
             else
             {
@@ -405,20 +389,45 @@ namespace Denizinyeri.Recycling.Editor
             manager.AddComponent<XRInteractionManager>();
         }
 
-        private static void DisableLocomotionExceptTeleport(GameObject rig)
+        /// <summary>
+        /// Surekli yurume (sol analog) ve teleport birlikte acik kalir. Onceki surumde
+        /// yurume kapatilip yalnizca teleport birakilmisti; sinifta kutular arasinda
+        /// dolasmak icin yurume gerekiyor. Tirmanma ve elle cekerek kayma kapali —
+        /// duz bir sinif zemininde ise yaramiyor ve yanlislikla tetikleniyor.
+        /// </summary>
+        private static void EnableWalking(GameObject rig)
         {
-            DisableComponents<ContinuousMoveProvider>(rig);
-            DisableComponents<JumpProvider>(rig);
-            DisableComponents<ClimbProvider>(rig);
-            DisableComponents<GrabMoveProvider>(rig);
-            DisableComponents<TwoHandedGrabMoveProvider>(rig);
-            DisableComponents<ClimbTeleportInteractor>(rig);
+            SetComponentsEnabled<ContinuousMoveProvider>(rig, true);
+            SetComponentsEnabled<TeleportationProvider>(rig, true);
+            SetComponentsEnabled<JumpProvider>(rig, false);
+            SetComponentsEnabled<ClimbProvider>(rig, false);
+            SetComponentsEnabled<GrabMoveProvider>(rig, false);
+            SetComponentsEnabled<TwoHandedGrabMoveProvider>(rig, false);
+            SetComponentsEnabled<ClimbTeleportInteractor>(rig, false);
+
+            // Provider'in oturdugu obje kapaliysa enabled tek basina yetmez.
+            foreach (ContinuousMoveProvider provider in rig.GetComponentsInChildren<ContinuousMoveProvider>(true))
+            {
+                for (Transform node = provider.transform; node != null && node != rig.transform; node = node.parent)
+                    node.gameObject.SetActive(true);
+            }
         }
 
-        private static void DisableComponents<T>(GameObject root) where T : Behaviour
+        private static void SetComponentsEnabled<T>(GameObject root, bool enabled) where T : Behaviour
         {
             foreach (T component in root.GetComponentsInChildren<T>(true))
-                component.enabled = false;
+                component.enabled = enabled;
+        }
+
+        /// <summary>n adet nesneyi 0 merkezli, esit arali bir hat uzerine dizer.</summary>
+        private static float[] SpreadEvenly(int count, float spacing)
+        {
+            float[] positions = new float[count];
+            float start = -(count - 1) * spacing * 0.5f;
+            for (int i = 0; i < count; i++)
+                positions[i] = start + i * spacing;
+
+            return positions;
         }
 
         private static void CreateLighting(Transform parent)
@@ -449,28 +458,6 @@ namespace Denizinyeri.Recycling.Editor
             probe.mode = ReflectionProbeMode.Realtime;
             probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
             probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
-        }
-
-        private static void AddOpenBinColliders(Transform parent, Bounds bounds)
-        {
-            float wallThickness = Mathf.Clamp(Mathf.Min(bounds.size.x, bounds.size.z) * 0.10f, 0.035f, 0.07f);
-            float wallHeight = Mathf.Max(0.35f, bounds.size.y * 0.92f);
-            float centerY = bounds.min.y + wallHeight * 0.5f;
-
-            CreateBoxCollider(parent, "Collider_Bottom", new Vector3(bounds.center.x, bounds.min.y + wallThickness * 0.5f, bounds.center.z), new Vector3(bounds.size.x, wallThickness, bounds.size.z));
-            CreateBoxCollider(parent, "Collider_Left", new Vector3(bounds.min.x + wallThickness * 0.5f, centerY, bounds.center.z), new Vector3(wallThickness, wallHeight, bounds.size.z));
-            CreateBoxCollider(parent, "Collider_Right", new Vector3(bounds.max.x - wallThickness * 0.5f, centerY, bounds.center.z), new Vector3(wallThickness, wallHeight, bounds.size.z));
-            CreateBoxCollider(parent, "Collider_Front", new Vector3(bounds.center.x, centerY, bounds.min.z + wallThickness * 0.5f), new Vector3(bounds.size.x, wallHeight, wallThickness));
-            CreateBoxCollider(parent, "Collider_Back", new Vector3(bounds.center.x, centerY, bounds.max.z - wallThickness * 0.5f), new Vector3(bounds.size.x, wallHeight, wallThickness));
-        }
-
-        private static void CreateBoxCollider(Transform parent, string name, Vector3 worldPosition, Vector3 worldSize)
-        {
-            GameObject colliderObject = new(name);
-            colliderObject.transform.SetParent(parent, true);
-            colliderObject.transform.position = worldPosition;
-            BoxCollider collider = colliderObject.AddComponent<BoxCollider>();
-            collider.size = worldSize;
         }
 
         private static TextMeshPro CreateText(
@@ -628,18 +615,28 @@ namespace Denizinyeri.Recycling.Editor
                 throw new BuildFailedException($"Unexpected active scene: {scene.path}");
 
             RecyclingGameManager manager = Object.FindFirstObjectByType<RecyclingGameManager>(FindObjectsInactive.Include);
-            WasteItem[] items = Object.FindObjectsByType<WasteItem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             RecycleBin[] bins = Object.FindObjectsByType<RecycleBin>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            XRGrabInteractable[] grabs = Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            WasteSpawnPoint[] spawnPoints = Object.FindObjectsByType<WasteSpawnPoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            WasteSpawner spawner = Object.FindFirstObjectByType<WasteSpawner>(FindObjectsInactive.Include);
 
             if (manager == null)
                 throw new BuildFailedException("RecyclingGameManager is missing.");
-            if (items.Length != WasteDefinitions.Length)
-                throw new BuildFailedException($"Expected {WasteDefinitions.Length} waste items, found {items.Length}.");
-            if (bins.Length != BinPrefabPaths.Count)
-                throw new BuildFailedException($"Expected {BinPrefabPaths.Count} bins, found {bins.Length}.");
-            if (grabs.Length < WasteDefinitions.Length)
-                throw new BuildFailedException("One or more waste items are not grabbable.");
+            if (bins.Length != Categories.Length)
+                throw new BuildFailedException($"Expected {Categories.Length} bins, found {bins.Length}.");
+            if (spawnPoints.Length != SpawnPointCount)
+                throw new BuildFailedException($"Expected {SpawnPointCount} spawn points, found {spawnPoints.Length}.");
+            if (spawner == null || !spawner.HasCatalog)
+                throw new BuildFailedException("WasteSpawner is missing or has no waste catalog assigned.");
+
+            // Atiklar calisma zamaninda dogdugu icin sahnede kutu basina bir
+            // kategori olmasi sart: eksik kutu, o kategorinin hic dogmamasi demek.
+            var binCategories = new HashSet<WasteCategory>();
+            foreach (RecycleBin bin in bins)
+            {
+                if (!binCategories.Add(bin.AcceptedCategory))
+                    throw new BuildFailedException($"Duplicate bin for category {bin.AcceptedCategory}.");
+            }
+
             if (Object.FindFirstObjectByType<XRInteractionManager>(FindObjectsInactive.Include) == null)
                 throw new BuildFailedException("XRInteractionManager is missing.");
             if (Object.FindFirstObjectByType<WasteResetZone>(FindObjectsInactive.Include) == null)
@@ -655,7 +652,7 @@ namespace Denizinyeri.Recycling.Editor
             if (Object.FindFirstObjectByType<RecyclingFeedbackAudio>(FindObjectsInactive.Include) == null)
                 throw new BuildFailedException("Correct/incorrect audio feedback is missing.");
 
-            foreach (XRGrabInteractable grab in grabs)
+            foreach (XRGrabInteractable grab in Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (grab.GetComponent<WasteItem>() != null && grab.movementType != XRBaseInteractable.MovementType.VelocityTracking)
                     throw new BuildFailedException($"{grab.name} is not using collision-safe velocity tracking.");
@@ -674,16 +671,14 @@ namespace Denizinyeri.Recycling.Editor
                 }
             }
 
-            ValidateDisabledLocomotion<ContinuousMoveProvider>("continuous movement");
             ValidateDisabledLocomotion<JumpProvider>("jumping");
             ValidateDisabledLocomotion<ClimbProvider>("climbing");
             ValidateDisabledLocomotion<GrabMoveProvider>("grab movement");
             ValidateDisabledLocomotion<TwoHandedGrabMoveProvider>("two-handed grab movement");
             ValidateDisabledLocomotion<ClimbTeleportInteractor>("climb teleport movement");
 
-            TeleportationProvider teleportationProvider = Object.FindFirstObjectByType<TeleportationProvider>(FindObjectsInactive.Include);
-            if (teleportationProvider == null || !teleportationProvider.enabled || !teleportationProvider.gameObject.activeInHierarchy)
-                throw new BuildFailedException("Teleportation provider must remain enabled as the only positional locomotion mode.");
+            ValidateEnabledLocomotion<ContinuousMoveProvider>("continuous walking");
+            ValidateEnabledLocomotion<TeleportationProvider>("teleportation");
         }
 
         private static void ValidateDisabledLocomotion<T>(string featureName) where T : Behaviour
@@ -693,6 +688,17 @@ namespace Denizinyeri.Recycling.Editor
                 if (component.enabled && component.gameObject.activeInHierarchy)
                     throw new BuildFailedException($"XR {featureName} is still enabled on {component.name}.");
             }
+        }
+
+        private static void ValidateEnabledLocomotion<T>(string featureName) where T : Behaviour
+        {
+            foreach (T component in Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (component.enabled && component.gameObject.activeInHierarchy)
+                    return;
+            }
+
+            throw new BuildFailedException($"XR {featureName} must stay enabled, but no active provider was found.");
         }
     }
 }

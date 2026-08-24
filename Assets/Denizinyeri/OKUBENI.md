@@ -52,19 +52,37 @@ sonra sahnede elle yaptığın her şey gider.
 
 ## Geri dönüşüm köşesi
 
-Arka duvarda renk kodlu 4 kutu — prefabları `Prefabs/P_Kutu_*`:
+Altı kategori var, prefabları `Prefabs/P_Kutu_*`:
 
-| Kutu | Renk | Prefab |
-|---|---|---|
-| Kâğıt | Mavi | `P_Kutu_Kagit` |
-| Plastik | Sarı | `P_Kutu_Plastik` |
-| Cam | Yeşil | `P_Kutu_Cam` |
-| Metal | Kırmızı | `P_Kutu_Metal` |
+| Kutu | Renk | Prefab | Örnek atık prefabları |
+|---|---|---|---|
+| Organik | Kahverengi | `P_Kutu_Organik` | `P_Cop_ElmaCopu`, `P_Cop_MuzKabugu` |
+| Plastik | Sarı | `P_Kutu_Plastik` | `P_Meshy_PetSise` |
+| Cam | Yeşil | `P_Kutu_Cam` | `P_Cop_Sise` |
+| Metal | Kırmızı | `P_Kutu_Metal` | `P_Cop_TenekeKutu` |
+| Kâğıt | Mavi | `P_Kutu_Kagit` | `P_Cop_Kagit`, `P_Cop_Karton` |
+| Evsel | Gri | `P_Kutu_Evsel` | `P_Cop_Pecete`, `P_Cop_KirikSeramik` |
+
+Sınıf sahnesinde (`DenizSinif`) arka duvarda yalnızca ilk dört kutu duruyor;
+organik ve evsel kutuları sonradan eklendiği için sahneye girmedi. Altısını da
+kullanan hazır ortam `Demo/RecyclingDemo.unity`.
+
+Organik/evsel kutuları ve atıkları prosedürel üretilir —
+`Scripts/Editor/RecyclingAssetBuilder.cs`, menüden
+`Tools > Denizinyeri > Atık > Eksik Kutu ve Atıkları Üret`. Bu araç
+`ClassroomBuilder.BuildBatch`'ten farklı olarak sahneye dokunmaz ve var olan
+malzemeyi silip yeniden yaratmaz, yani GUID'ler korunur.
 
 Sahneye dağılmış atıklar (`04_GeriDonusum/Atiklar`) Rigidbody + `XRGrabInteractable`
-taşır, yani VR'da tutulabilir: kâğıt topu, pet şişe, teneke kutu, karton.
-Kutuya atma mantığı **bu levelin kapsamında değil** — kutulara trigger/skor
-scripti eklemek isteyen ekip arkadaşı prefabları doğrudan kullanabilir.
+taşır, yani VR'da tutulabilir. Kutuya atma, puanlama ve tur yönetimi
+`Scripts/Runtime/Recycling/` altında: `WasteItem` (kategori taşır),
+`RecycleBin` (ağızdaki trigger), `RecyclingGameManager` (hakem),
+`RecyclingScorePolicy` (saf puan hesabı, testli).
+
+Herhangi bir modele çöp özelliği vermek için
+`Tools > Denizinyeri > Atık > Etiketleme Penceresi` — collider, Rigidbody,
+`XRGrabInteractable` ve `WasteItem` tek tıkta kurulur. Ayrıntı:
+`Demo/README_Demo.md`.
 
 ## Işık
 
