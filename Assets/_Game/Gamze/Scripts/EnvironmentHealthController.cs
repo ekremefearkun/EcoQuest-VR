@@ -6,8 +6,8 @@ public sealed class EnvironmentHealthController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float startingHealth = 1f;
     [SerializeField, Min(0f)] private float correctSortReward = 0.12f;
     [SerializeField, Min(0f)] private float wrongSortPenalty = 0.18f;
-    [SerializeField, Min(0f)] private float unresolvedPollutionPerSecond = 0.006f;
-    [SerializeField, Min(0f)] private float cleanRecoveryPerSecond = 0.04f;
+    [SerializeField, Min(0f)] private float unresolvedPollutionPerSecond;
+    [SerializeField, Min(0f)] private float cleanRecoveryPerSecond;
     [SerializeField] private ClimateTerrainController[] mountainControllers;
     [SerializeField] private LakePollutionController lakeController;
     [SerializeField] private UnityEvent<float> onHealthChanged;

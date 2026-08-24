@@ -3013,7 +3013,7 @@ GameObject:
   m_Component:
   - component: {fileID: 695439046}
   m_Layer: 0
-  m_Name: Denizinyeri_RecyclingDemo
+  m_Name: RecyclingDemo
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
