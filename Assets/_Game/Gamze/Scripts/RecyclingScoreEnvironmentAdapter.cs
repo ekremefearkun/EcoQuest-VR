@@ -5,6 +5,7 @@ public sealed class RecyclingScoreEnvironmentAdapter : MonoBehaviour
 {
     [SerializeField] private RecyclingGameManager recyclingGameManager;
     [SerializeField] private EnvironmentHealthController environmentHealth;
+    [SerializeField, Min(0)] private int expectedItemCount;
 
     private int previousCorrectCount;
     private int previousIncorrectCount;
@@ -13,10 +14,12 @@ public sealed class RecyclingScoreEnvironmentAdapter : MonoBehaviour
 
     public void Configure(
         RecyclingGameManager gameManager,
-        EnvironmentHealthController healthController)
+        EnvironmentHealthController healthController,
+        int expectedCount = 0)
     {
         recyclingGameManager = gameManager;
         environmentHealth = healthController;
+        expectedItemCount = Mathf.Max(0, expectedCount);
     }
 
     private void Start()
@@ -41,9 +44,10 @@ public sealed class RecyclingScoreEnvironmentAdapter : MonoBehaviour
 
         int correctCount = recyclingGameManager.CorrectCount;
         int incorrectCount = recyclingGameManager.IncorrectCount;
-        int currentTotal = recyclingGameManager.TotalItemCount;
+        int actualTotal = recyclingGameManager.TotalItemCount;
+        int currentTotal = GetEffectiveItemCount();
 
-        if (currentTotal <= 0)
+        if (actualTotal <= 0 || currentTotal <= 0)
             return;
 
         if (correctCount < previousCorrectCount || incorrectCount < previousIncorrectCount)
@@ -85,8 +89,9 @@ public sealed class RecyclingScoreEnvironmentAdapter : MonoBehaviour
         if (recyclingGameManager == null || environmentHealth == null)
             return;
 
-        int currentTotal = recyclingGameManager.TotalItemCount;
-        if (currentTotal <= 0)
+        int actualTotal = recyclingGameManager.TotalItemCount;
+        int currentTotal = GetEffectiveItemCount();
+        if (actualTotal <= 0 || currentTotal <= 0)
             return;
 
         totalItemCount = currentTotal;
@@ -95,5 +100,12 @@ public sealed class RecyclingScoreEnvironmentAdapter : MonoBehaviour
         environmentHealth.SetUnsortedTrashCount(
             Mathf.Max(0, totalItemCount - previousCorrectCount));
         initialized = true;
+    }
+
+    private int GetEffectiveItemCount()
+    {
+        return expectedItemCount > 0
+            ? expectedItemCount
+            : recyclingGameManager.TotalItemCount;
     }
 }

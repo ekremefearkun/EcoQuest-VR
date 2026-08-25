@@ -12,6 +12,7 @@ public sealed class CanteenRecyclingHUD : MonoBehaviour
     [SerializeField] private EnvironmentHealthController environmentHealth;
     [SerializeField] private TMP_Text summaryText;
     [SerializeField] private TMP_Text statusText;
+    [SerializeField, Min(0)] private int expectedItemCount;
 
     private int previousCorrectCount = -1;
     private int previousIncorrectCount = -1;
@@ -22,12 +23,14 @@ public sealed class CanteenRecyclingHUD : MonoBehaviour
         RecyclingGameManager manager,
         EnvironmentHealthController health,
         TMP_Text summary,
-        TMP_Text status)
+        TMP_Text status,
+        int expectedCount = 0)
     {
         recyclingGameManager = manager;
         environmentHealth = health;
         summaryText = summary;
         statusText = status;
+        expectedItemCount = Mathf.Max(0, expectedCount);
     }
 
     private void Start()
@@ -47,7 +50,9 @@ public sealed class CanteenRecyclingHUD : MonoBehaviour
         if (recyclingGameManager == null || environmentHealth == null || summaryText == null)
             return;
 
-        int total = recyclingGameManager.TotalItemCount;
+        int total = expectedItemCount > 0
+            ? expectedItemCount
+            : recyclingGameManager.TotalItemCount;
         int correct = recyclingGameManager.CorrectCount;
         int incorrect = recyclingGameManager.IncorrectCount;
         int remaining = Mathf.Max(0, total - correct);
@@ -72,7 +77,7 @@ public sealed class CanteenRecyclingHUD : MonoBehaviour
 
         if (statusText != null)
         {
-            if (recyclingGameManager.IsRoundComplete)
+            if (total > 0 && correct >= total)
                 statusText.text = "TUR TAMAMLANDI - CEVRE IYILESIYOR";
             else if (incorrect > previousIncorrectCount && previousIncorrectCount >= 0)
                 statusText.text = "YANLIS KUTU - CEVRE KOTULESIYOR";
