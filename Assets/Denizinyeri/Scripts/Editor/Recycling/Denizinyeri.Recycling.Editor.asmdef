@@ -1,0 +1,19 @@
+{
+  "name": "Denizinyeri.Recycling.Editor",
+  "rootNamespace": "Denizinyeri.Recycling.Editor",
+  "references": [
+    "Denizinyeri.Recycling.Runtime",
+    "Unity.XR.Interaction.Toolkit"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

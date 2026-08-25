@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a62b6e8250de0d24188abb502fb97b9b, type: 3}
+  m_Name: WasteCatalog
+  m_EditorClassIdentifier: Denizinyeri.Recycling.Runtime::Denizinyeri.Recycling.WasteCatalog
+  entries:
+  - prefab: {fileID: 6858064137220431428, guid: 80e8aac48836c5a4980cb75bcc91b168, type: 3}
+    category: 0
+    displayName: "K\xE2\u011F\u0131t topu"
+    mass: 0.06
+    weight: 1
+  - prefab: {fileID: 7706658908889836215, guid: 279b3c5d75bec054da738c75af15b64e, type: 3}
+    category: 0
+    displayName: "Karton par\xE7as\u0131"
+    mass: 0.1
+    weight: 1
+  - prefab: {fileID: 8701720345909592153, guid: f413f75f13a001e4c84eac72d4bb8e40, type: 3}
+    category: 1
+    displayName: "PET \u015Fi\u015Fe"
+    mass: 0.12
+    weight: 1
+  - prefab: {fileID: 6592399051486331598, guid: 76b729760d01aef4bb59f97882aa9542, type: 3}
+    category: 2
+    displayName: "Cam \u015Fi\u015Fe"
+    mass: 0.28
+    weight: 1
+  - prefab: {fileID: 1716036776746514817, guid: 30bcc3f2a3d7676489f458c8c9a53118, type: 3}
+    category: 3
+    displayName: Teneke kutu
+    mass: 0.18
+    weight: 1
+  - prefab: {fileID: 1459753521088923449, guid: 94ff5b094c4a8ad459c78be658ac4ea6, type: 3}
+    category: 4
+    displayName: "Elma \xE7\xF6p\xFC"
+    mass: 0.14
+    weight: 1
+  - prefab: {fileID: 2232695493296242467, guid: aaca58f5a1e3b3042bf2ad55ccec93eb, type: 3}
+    category: 4
+    displayName: "Muz kabu\u011Fu"
+    mass: 0.16
+    weight: 1
+  - prefab: {fileID: 8452314886955317469, guid: 52fc0eadb159cb849a072c671a5188e8, type: 3}
+    category: 5
+    displayName: "Kullan\u0131lm\u0131\u015F pe\xE7ete"
+    mass: 0.05
+    weight: 1
+  - prefab: {fileID: 815455740927535927, guid: ec957297bc274c34cb28b31ca5fee868, type: 3}
+    category: 5
+    displayName: "K\u0131r\u0131k seramik"
+    mass: 0.22
+    weight: 1
