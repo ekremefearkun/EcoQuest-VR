@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -5,6 +6,27 @@ using UnityEngine.InputSystem;
 
 namespace Denizinyeri.Recycling
 {
+    /// <summary>Tamamlanan bir turun sonucu. Menu bunu kaydedip en iyi skoru gosterir.</summary>
+    public readonly struct RoundResult
+    {
+        public RoundResult(int score, int stars, float accuracy, float elapsedSeconds, int correctCount, int incorrectCount)
+        {
+            Score = score;
+            Stars = stars;
+            Accuracy = accuracy;
+            ElapsedSeconds = elapsedSeconds;
+            CorrectCount = correctCount;
+            IncorrectCount = incorrectCount;
+        }
+
+        public int Score { get; }
+        public int Stars { get; }
+        public float Accuracy { get; }
+        public float ElapsedSeconds { get; }
+        public int CorrectCount { get; }
+        public int IncorrectCount { get; }
+    }
+
     [DisallowMultipleComponent]
     [RequireComponent(typeof(RecyclingFeedbackAudio))]
     public sealed class RecyclingGameManager : MonoBehaviour
@@ -36,6 +58,18 @@ namespace Denizinyeri.Recycling
         public int Combo => combo;
         public int TotalItemCount => items.Count;
         public bool IsRoundComplete => roundComplete;
+
+        /// <summary>Tur bittiginde bir kez tetiklenir; menu skoru bu olaydan kaydeder.</summary>
+        public event Action<RoundResult> RoundCompleted;
+
+        /// <summary>
+        /// Uc yildiz icin hedeflenen sure. Menudeki zorluk ayari bunu disaridan
+        /// degistirir; boylece oyun kodu menu paketine bagimli olmaz.
+        /// </summary>
+        public void SetThreeStarTarget(float seconds)
+        {
+            threeStarTargetSeconds = Mathf.Max(1f, seconds);
+        }
 
         private void Awake()
         {
@@ -136,6 +170,8 @@ namespace Denizinyeri.Recycling
             SetStatus($"Demo tamamlandı!  {starText}  Doğruluk %{accuracy * 100f:0}", new Color(0.25f, 1f, 0.45f));
             if (instructionText != null)
                 instructionText.text = "Tekrar oynamak için klavyeden R tuşuna bas.";
+
+            RoundCompleted?.Invoke(new RoundResult(score, stars, accuracy, elapsed, correctCount, incorrectCount));
         }
 
         private void RefreshItemList()

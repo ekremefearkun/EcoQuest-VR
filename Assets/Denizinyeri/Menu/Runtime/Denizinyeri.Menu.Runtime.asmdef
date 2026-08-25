@@ -1,0 +1,20 @@
+{
+  "name": "Denizinyeri.Menu.Runtime",
+  "rootNamespace": "Denizinyeri.Menu",
+  "references": [
+    "Denizinyeri.Recycling.Runtime",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.XR.CoreUtils",
+    "Unity.XR.Interaction.Toolkit"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
