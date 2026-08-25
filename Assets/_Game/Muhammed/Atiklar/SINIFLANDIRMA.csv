@@ -1,0 +1,22 @@
+kategori,renk,model,oyundaki_anlam,kaynak_arsiv,kaynak_yol
+Plastik,Sarı,Items_WaterBottle_01.fbx,Boş plastik su şişesi,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_WaterBottle_01.fbx
+Plastik,Sarı,Items_WaterBottle_02.fbx,Boş plastik su şişesi çeşidi,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_WaterBottle_02.fbx
+Plastik,Sarı,Items_PlasticCoffeeCup_01.fbx,Boş plastik bardak,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_PlasticCoffeeCup_01.fbx
+Plastik,Sarı,Items_PlasticCoffeeCup_02.fbx,Boş plastik bardak çeşidi,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_PlasticCoffeeCup_02.fbx
+Kâğıt,Mavi,Items_NewsPaper_01.fbx,Gazete,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_NewsPaper_01.fbx
+Kâğıt,Mavi,Items_RolledPaper_01.fbx,Rulo kâğıt,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_RolledPaper_01.fbx
+Kâğıt,Mavi,SM_CardboardBox_01.fbx,Karton koli,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/SM_CardboardBox_01.fbx
+Kâğıt,Mavi,SM_CardboardBox_02.fbx,Karton koli çeşidi,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/SM_CardboardBox_02.fbx
+Cam,Yeşil,SM_Prop_Alcohol_Bottle_Empty_01.fbx,Boş cam içecek şişesi,POLYGON_Gang_Warfare_Source_Files_v3.zip,SourceFiles/FBXs/Props/SM_Prop_Alcohol_Bottle_Empty_01.fbx
+Cam,Yeşil,SM_Prop_Bottle_03.fbx,Cam şişe,POLYGON_Gang_Warfare_Source_Files_v3.zip,SourceFiles/FBXs/Props/SM_Prop_Bottle_03.fbx
+Cam,Yeşil,AI_Item_Jar.fbx,Cam kavanoz,Simple_Apocalypse_Interiors_SourceFiles.zip,FBX/AI_Item_Jar.fbx
+Metal,Açık gri,Items_SodaCan_01.fbx,Boş metal içecek kutusu,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_SodaCan_01.fbx
+Metal,Açık gri,Items_SodaCan_02.fbx,Boş metal içecek kutusu çeşidi,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_SodaCan_02.fbx
+Metal,Açık gri,Items_SodaCan_03.fbx,Boş metal içecek kutusu çeşidi,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_SodaCan_03.fbx
+Organik,Kahverengi,Items_AppleHalf_01.fbx,Elma artığı,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_AppleHalf_01.fbx
+Organik,Kahverengi,Items_Banana_01.fbx,Muz veya gıda artığı,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_Banana_01.fbx
+Organik,Kahverengi,Items_KiwiFruit_01.fbx,Kivi veya gıda artığı,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/Items_KiwiFruit_01.fbx
+Evsel nitelikli diğer,Koyu gri,SM_RubbishBag_01.fbx,Geri kazanılamayan karışık evsel atık torbası,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/SM_RubbishBag_01.fbx
+Evsel nitelikli diğer,Koyu gri,SM_RubbishPile_02.fbx,Geri kazanılamayan karışık evsel atık yığını,Simple_Props_Items_Icons_Source_Files.zip,SourceFiles/Fbx/SM_RubbishPile_02.fbx
+Evsel nitelikli diğer,Koyu gri,SM_Prop_Cigarette_01.fbx,Sigara izmariti,POLYGON_Gang_Warfare_Source_Files_v3.zip,SourceFiles/FBXs/Props/SM_Prop_Cigarette_01.fbx
+
