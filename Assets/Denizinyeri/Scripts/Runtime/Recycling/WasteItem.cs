@@ -121,6 +121,9 @@ namespace Denizinyeri.Recycling
         {
             yield return new WaitForSeconds(rejectLockDuration);
             activeRoutine = null;
+            SetPhysicsActive(true);
+            if (grabInteractable != null)
+                grabInteractable.enabled = true;
             sortAttemptLocked = false;
         }
 

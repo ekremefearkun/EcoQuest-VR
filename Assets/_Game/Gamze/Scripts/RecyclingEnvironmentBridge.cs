@@ -197,6 +197,9 @@ public sealed class RecyclingItemRuntime : MonoBehaviour
     private Vector3 spawnPosition;
     private Quaternion spawnRotation;
     private Transform spawnParent;
+    private Collider[] itemColliders;
+    private bool[] colliderEnabledStates;
+    private bool grabWasEnabled;
     private bool initialized;
 
     public RecyclingCategory Category { get; private set; }
@@ -254,6 +257,13 @@ public sealed class RecyclingItemRuntime : MonoBehaviour
                 isSelectedProperty = grabType.GetProperty("isSelected", BindingFlags.Instance | BindingFlags.Public);
             }
         }
+
+        itemColliders = GetComponentsInChildren<Collider>(true);
+        colliderEnabledStates = new bool[itemColliders.Length];
+        for (int i = 0; i < itemColliders.Length; i++)
+            colliderEnabledStates[i] = itemColliders[i] != null && itemColliders[i].enabled;
+
+        grabWasEnabled = grabInteractable is not Behaviour grabBehaviour || grabBehaviour.enabled;
     }
 
     public void Accept()
@@ -279,9 +289,34 @@ public sealed class RecyclingItemRuntime : MonoBehaviour
         yield return new WaitForSeconds(0.35f);
         transform.SetParent(spawnParent, true);
         transform.SetPositionAndRotation(spawnPosition, spawnRotation);
+        RestoreInteraction();
         itemRigidbody.linearVelocity = Vector3.zero;
         itemRigidbody.angularVelocity = Vector3.zero;
+        itemRigidbody.WakeUp();
         IsResetting = false;
+    }
+
+    private void RestoreInteraction()
+    {
+        IsProcessed = false;
+
+        if (grabWasEnabled && grabInteractable is Behaviour grabBehaviour)
+            grabBehaviour.enabled = true;
+
+        if (itemRigidbody != null)
+        {
+            itemRigidbody.isKinematic = false;
+            itemRigidbody.detectCollisions = true;
+        }
+
+        if (itemColliders == null)
+            return;
+
+        for (int i = 0; i < itemColliders.Length; i++)
+        {
+            if (itemColliders[i] != null)
+                itemColliders[i].enabled = colliderEnabledStates == null || i >= colliderEnabledStates.Length || colliderEnabledStates[i];
+        }
     }
 
     private static Type FindGrabInteractableType()

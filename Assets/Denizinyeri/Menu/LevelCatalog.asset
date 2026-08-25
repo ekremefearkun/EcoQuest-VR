@@ -13,41 +13,24 @@ MonoBehaviour:
   m_Name: LevelCatalog
   m_EditorClassIdentifier: Denizinyeri.Menu.Runtime::Denizinyeri.Menu.LevelCatalog
   entries:
-  - id: demo
-    title: "Geri D\xF6n\xFC\u015F\xFCm Turu"
-    description: "Alt\u0131 kutu, rastgele do\u011Fan at\u0131klar, puan ve y\u0131ld\u0131z.
-      Oyunun tam turu burada."
-    sceneName: RecyclingDemo
-    accent: {r: 0.18, g: 0.82, b: 0.56, a: 1}
-    requiredStars: 0
-    playable: 1
-  - id: sinif
+  - id: class
     title: "S\u0131n\u0131f"
-    description: "Denizinyeri s\u0131n\u0131f\u0131: d\xF6rt kutulu geri d\xF6n\xFC\u015F\xFCm
-      k\xF6\u015Fesi ve serbest ke\u015Fif."
-    sceneName: DenizSinif
+    description: "Birinci b\xF6l\xFCm: s\u0131n\u0131ftaki at\u0131klar\u0131 do\u011Fru kutulara ay\u0131r."
+    sceneName: ClassScene
     accent: {r: 0.12, g: 0.48, b: 0.95, a: 1}
     requiredStars: 0
     playable: 1
-  - id: kantin
+  - id: canteen
     title: Kantin
-    description: "Organik ve plastik at\u0131\u011F\u0131n yo\u011Fun oldu\u011Fu
-      okul kantini."
-    sceneName: KantinScene
+    description: "\u0130kinci b\xF6l\xFCm: kantindeki at\u0131klar\u0131 geri d\xF6n\xFC\u015Ft\xFCr."
+    sceneName: CanteenScene
     accent: {r: 0.98, g: 0.72, b: 0.08, a: 1}
     requiredStars: 0
     playable: 1
-  - id: gol
-    title: "G\xF6l"
-    description: "Su kirlili\u011Finin etkisini g\xF6steren a\xE7\u0131k alan b\xF6l\xFCm\xFC."
-    sceneName: LakeScene
-    accent: {r: 0.3, g: 0.75, b: 0.92, a: 1}
-    requiredStars: 3
-    playable: 1
-  - id: dag
-    title: "Da\u011F"
-    description: "\u0130klim de\u011Fi\u015Fikli\u011Fi b\xF6l\xFCm\xFC. Haz\u0131rlan\u0131yor."
-    sceneName: MountainScene
-    accent: {r: 0.78, g: 0.83, b: 0.86, a: 1}
+  - id: garden
+    title: "Bah\xE7e"
+    description: "\xDC\xE7\xFCnc\xFC b\xF6l\xFCm: bah\xE7edeki at\u0131klar\u0131 temizle."
+    sceneName: GardenScene
+    accent: {r: 0.24, g: 0.72, b: 0.34, a: 1}
     requiredStars: 0
-    playable: 0
+    playable: 1

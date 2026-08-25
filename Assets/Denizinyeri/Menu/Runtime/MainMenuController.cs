@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Denizinyeri.Menu
 {
@@ -25,6 +26,7 @@ namespace Denizinyeri.Menu
 
         private readonly List<string> history = new();
         private MenuPage current;
+        private bool runtimeButtonsBound;
 
         public LevelCatalog Catalog => catalog;
         public MenuSceneLoader SceneLoader => sceneLoader;
@@ -43,11 +45,66 @@ namespace Denizinyeri.Menu
 
         private void Start()
         {
+            BindRuntimeButtons();
+
             foreach (MenuPage page in pages)
                 page.SetOpen(false, true);
 
             ShowPage(HomePageId, resetHistory: true, instant: true);
             RefreshSummary();
+        }
+
+        /// <summary>
+        /// Menu sahnesi Editor'de uretilirken AddListener ile eklenen dinleyiciler
+        /// sahneye serialize edilmez. Statik menu dugmelerini oyun baslarken bagla;
+        /// boylece XR, simulator ve fare ayni Button.onClick yolunu kullanir.
+        /// </summary>
+        private void BindRuntimeButtons()
+        {
+            if (runtimeButtonsBound)
+                return;
+
+            runtimeButtonsBound = true;
+
+            if (backButton != null && backButton.TryGetComponent(out Button back))
+                back.onClick.AddListener(Back);
+
+            MenuPage home = Find(HomePageId);
+            if (home != null)
+            {
+                foreach (Button button in home.GetComponentsInChildren<Button>(true))
+                {
+                    TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+                    string text = label != null ? label.text.Trim().ToUpperInvariant() : string.Empty;
+
+                    if (text == "OYNA")
+                        button.onClick.AddListener(PlayDefaultLevel);
+                    else if (text.Contains("BÖLÜMLER"))
+                        button.onClick.AddListener(() => ShowPage("levels"));
+                    else if (text.Contains("NASIL OYNANIR"))
+                        button.onClick.AddListener(() => ShowPage("howto"));
+                    else if (text.Contains("AYARLAR"))
+                        button.onClick.AddListener(() => ShowPage("settings"));
+                    else if (text.Contains("EMEĞİ GEÇENLER"))
+                        button.onClick.AddListener(() => ShowPage("credits"));
+                    else if (text.Contains("ÇIKIŞ"))
+                        button.onClick.AddListener(() => ShowPage("quit"));
+                }
+            }
+
+            MenuPage quit = Find("quit");
+            if (quit != null)
+            {
+                foreach (Button button in quit.GetComponentsInChildren<Button>(true))
+                {
+                    TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
+                    string text = label != null ? label.text.Trim().ToUpperInvariant() : string.Empty;
+                    if (text == "EVET")
+                        button.onClick.AddListener(QuitGame);
+                    else if (text == "HAYIR")
+                        button.onClick.AddListener(Back);
+                }
+            }
         }
 
         private void OnEnable()
@@ -110,18 +167,14 @@ namespace Denizinyeri.Menu
             UpdateHeader();
         }
 
-        /// <summary>"Oyna": son oynanan bolum, yoksa kilidi acik ilk bolum.</summary>
+        /// <summary>"Oyna": katalogdaki ilk oynanabilir bolumu baslatir.</summary>
         public void PlayDefaultLevel()
         {
             if (catalog == null)
                 return;
 
             int totalStars = MenuProgress.TotalStars(catalog);
-            LevelEntry entry = catalog.Find(MenuProgress.LastPlayedLevelId);
-            if (entry == null || !LevelUnlockPolicy.IsUnlocked(entry, totalStars))
-                entry = catalog.FirstPlayable(totalStars);
-
-            LoadLevel(entry);
+            LoadLevel(catalog.FirstPlayable(totalStars));
         }
 
         public void LoadLevel(LevelEntry entry)

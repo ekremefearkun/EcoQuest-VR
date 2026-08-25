@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.UI;
@@ -33,6 +34,7 @@ namespace Denizinyeri.Menu
         private RectTransform rect;
         private bool hovered;
         private Vector3 baseScale = Vector3.one;
+        private int lastPointerClickFrame = -1;
 
         private void Awake()
         {
@@ -58,6 +60,25 @@ namespace Denizinyeri.Menu
             bool active = hovered && button != null && button.interactable;
             Vector3 target = active ? baseScale * hoverScale : baseScale;
             rect.localScale = Vector3.Lerp(rect.localScale, target, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+        }
+
+        private void LateUpdate()
+        {
+#if UNITY_EDITOR
+            // XR Device Simulator bazen isin hover bilgisini gonderirken UI Press
+            // olayini iletmiyor. Gercek XR girisine dokunmadan Editor'de sol fareyi
+            // isin uzerindeki buton icin yedek tetik olarak kullan.
+            if (hovered && button != null && button.interactable &&
+                Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame &&
+                lastPointerClickFrame != Time.frameCount)
+            {
+                button.onClick.Invoke();
+                if (playsBackSound)
+                    MenuAudio.Instance?.PlayBack();
+                else
+                    MenuAudio.Instance?.PlayClick();
+            }
+#endif
         }
 
         public void Configure(Image backgroundImage, TMP_Text text, Image iconImage, Color normal, Color hover, Color content, Color hoverContent, bool backSound)
@@ -94,6 +115,8 @@ namespace Denizinyeri.Menu
         {
             if (button == null || !button.interactable)
                 return;
+
+            lastPointerClickFrame = Time.frameCount;
 
             if (playsBackSound)
                 MenuAudio.Instance?.PlayBack();
