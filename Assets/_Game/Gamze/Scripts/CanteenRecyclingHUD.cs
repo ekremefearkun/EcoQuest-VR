@@ -5,6 +5,9 @@ using UnityEngine;
 [DefaultExecutionOrder(100)]
 public sealed class CanteenRecyclingHUD : MonoBehaviour
 {
+    private static readonly Color CriticalColor = new(1f, 0.34f, 0.24f);
+    private static readonly Color HealthyColor = new(0.42f, 0.91f, 0.68f);
+
     [SerializeField] private RecyclingGameManager recyclingGameManager;
     [SerializeField] private EnvironmentHealthController environmentHealth;
     [SerializeField] private TMP_Text summaryText;
@@ -65,7 +68,7 @@ public sealed class CanteenRecyclingHUD : MonoBehaviour
             $"DOGRU  {correct}     YANLIS  {incorrect}\n" +
             $"KALAN  {remaining}/{total}\n" +
             $"CEVRE  %{healthPercent}     ASAMA  {stage}/4";
-        summaryText.color = Color.Lerp(new Color(1f, 0.2f, 0.12f), new Color(0.2f, 1f, 0.42f), environmentHealth.Health);
+        summaryText.color = Color.Lerp(CriticalColor, HealthyColor, environmentHealth.Health);
 
         if (statusText != null)
         {
