@@ -15,11 +15,17 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
     [SerializeField, Min(0f)] private float positionJitter = 0.18f;
     [SerializeField, Min(0f)] private float surfaceClearance = 0.08f;
     [SerializeField, Min(0f)] private float wrongReturnDelay = 0.45f;
+    [SerializeField, Min(0f)] private float boundaryPadding = 4f;
+    [SerializeField, Min(0f)] private float verticalDropLimit = 4f;
+    [SerializeField, Min(0.05f)] private float boundaryCheckInterval = 0.25f;
     [SerializeField] private bool allowKeyboardReset = true;
 
     private readonly Dictionary<WasteItem, float> pendingWrongReturns = new();
     private int roundIndex;
     private int observedIncorrectCount;
+    private Bounds spawnBounds;
+    private bool spawnBoundsReady;
+    private float nextBoundaryCheckTime;
 
     private void Start()
     {
@@ -36,6 +42,7 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
             ResetRoundAndScatter();
 
         UpdateWrongItemReturns();
+        UpdateOutOfBoundsItems();
     }
 
     public void Configure(
@@ -50,6 +57,7 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
         trashContainer = container;
         wasteItems = items;
         spawnPoints = points;
+        RebuildSpawnBounds();
     }
 
     public void ResetRoundAndScatter()
@@ -70,6 +78,8 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
         ResolveReferences();
         if (wasteItems == null || wasteItems.Length == 0 || spawnPoints == null || spawnPoints.Length == 0)
             return;
+
+        RebuildSpawnBounds();
 
         int[] pointIndices = new int[spawnPoints.Length];
         for (int i = 0; i < pointIndices.Length; i++)
@@ -98,15 +108,49 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
             float jitterX = ((float)random.NextDouble() * 2f - 1f) * positionJitter;
             float jitterZ = ((float)random.NextDouble() * 2f - 1f) * positionJitter;
             float yaw = (float)random.NextDouble() * 360f;
+            Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
+            item.transform.rotation = rotation;
+            Physics.SyncTransforms();
             Collider itemCollider = item.GetComponentInChildren<Collider>();
             float verticalClearance = itemCollider != null
                 ? itemCollider.bounds.extents.y + surfaceClearance
                 : surfaceClearance;
-            item.transform.SetPositionAndRotation(
-                spawnPoint.position + new Vector3(jitterX, verticalClearance, jitterZ),
-                Quaternion.Euler(0f, yaw, 0f));
+            Vector3 horizontalPosition = spawnPoint.position + new Vector3(jitterX, 0f, jitterZ);
+            float surfaceY = FindSurfaceY(horizontalPosition);
+            Vector3 targetPosition = new(horizontalPosition.x, surfaceY + verticalClearance, horizontalPosition.z);
+            item.transform.SetPositionAndRotation(targetPosition, rotation);
             item.CaptureSpawnPose();
+            Rigidbody body = item.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.useGravity = true;
+                body.isKinematic = false;
+                body.detectCollisions = true;
+                body.position = targetPosition;
+                body.rotation = rotation;
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.WakeUp();
+            }
         }
+    }
+
+    private static float FindSurfaceY(Vector3 spawnPosition)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(
+            spawnPosition + Vector3.up,
+            Vector3.down,
+            2.5f,
+            ~0,
+            QueryTriggerInteraction.Ignore);
+        Array.Sort(hits, (left, right) => left.distance.CompareTo(right.distance));
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.GetComponentInParent<WasteItem>() == null)
+                return hit.point.y;
+        }
+
+        return spawnPosition.y;
     }
 
     private void ResolveReferences()
@@ -164,5 +208,45 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
 
         foreach (WasteItem item in completedReturns)
             pendingWrongReturns.Remove(item);
+    }
+
+    private void UpdateOutOfBoundsItems()
+    {
+        if (!spawnBoundsReady || wasteItems == null || Time.unscaledTime < nextBoundaryCheckTime)
+            return;
+
+        nextBoundaryCheckTime = Time.unscaledTime + boundaryCheckInterval;
+        foreach (WasteItem item in wasteItems)
+        {
+            if (item == null || item.IsResolved || !item.gameObject.activeInHierarchy)
+                continue;
+
+            Vector3 position = item.transform.position;
+            bool outsideHorizontal =
+                position.x < spawnBounds.min.x - boundaryPadding ||
+                position.x > spawnBounds.max.x + boundaryPadding ||
+                position.z < spawnBounds.min.z - boundaryPadding ||
+                position.z > spawnBounds.max.z + boundaryPadding;
+            bool outsideVertical =
+                position.y < spawnBounds.min.y - verticalDropLimit ||
+                position.y > spawnBounds.max.y + boundaryPadding * 2f;
+
+            if (outsideHorizontal || outsideVertical)
+                item.ReturnToSpawn();
+        }
+    }
+
+    private void RebuildSpawnBounds()
+    {
+        spawnBoundsReady = spawnPoints != null && spawnPoints.Length > 0;
+        if (!spawnBoundsReady)
+            return;
+
+        spawnBounds = new Bounds(spawnPoints[0].position, Vector3.zero);
+        for (int i = 1; i < spawnPoints.Length; i++)
+        {
+            if (spawnPoints[i] != null)
+                spawnBounds.Encapsulate(spawnPoints[i].position);
+        }
     }
 }
