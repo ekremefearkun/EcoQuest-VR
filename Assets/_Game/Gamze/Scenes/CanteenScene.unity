@@ -5522,7 +5522,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6589385557230997226, guid: acdb39e729a638e4b80a2ca102a982c0, type: 3}
       propertyPath: m_Name
-      value: 'CanteenWaste_07_Glass (Missing Prefab with guid: 4d2e2fa5409b20240973a7ad9aa900f7)'
+      value: CanteenWaste_07_Glass
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14274,7 +14274,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6589385557230997226, guid: acdb39e729a638e4b80a2ca102a982c0, type: 3}
       propertyPath: m_Name
-      value: 'CanteenWaste_09_Glass (Missing Prefab with guid: 4d2e2fa5409b20240973a7ad9aa900f7)'
+      value: CanteenWaste_09_Glass
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -22486,7 +22486,9 @@ MonoBehaviour:
   - {fileID: 379961508}
   - {fileID: 329593015}
   - {fileID: 1612288081}
+  randomSpawnArea: {fileID: 0}
   positionJitter: 0.1
+  minimumRandomSeparation: 1
   surfaceClearance: 0.02
   wrongReturnDelay: 0.45
   boundaryPadding: 4

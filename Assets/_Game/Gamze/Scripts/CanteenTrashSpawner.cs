@@ -12,7 +12,9 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
     [SerializeField] private Transform trashContainer;
     [SerializeField] private WasteItem[] wasteItems;
     [SerializeField] private Transform[] spawnPoints;
+    [SerializeField] private BoxCollider randomSpawnArea;
     [SerializeField, Min(0f)] private float positionJitter = 0.18f;
+    [SerializeField, Min(0f)] private float minimumRandomSeparation = 1f;
     [SerializeField, Min(0f)] private float surfaceClearance = 0.08f;
     [SerializeField, Min(0f)] private float wrongReturnDelay = 0.45f;
     [SerializeField, Min(0f)] private float boundaryPadding = 4f;
@@ -60,6 +62,12 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
         RebuildSpawnBounds();
     }
 
+    public void ConfigureRandomSpawnArea(BoxCollider spawnArea)
+    {
+        randomSpawnArea = spawnArea;
+        RebuildSpawnBounds();
+    }
+
     public void ResetRoundAndScatter()
     {
         ScatterItems();
@@ -86,6 +94,7 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
             pointIndices[i] = i;
 
         System.Random random = new(unchecked(Environment.TickCount + roundIndex * 7919));
+        List<Vector3> usedAreaPositions = new();
         roundIndex++;
         for (int i = pointIndices.Length - 1; i > 0; i--)
         {
@@ -105,8 +114,12 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
             if (trashContainer != null)
                 item.transform.SetParent(trashContainer, true);
 
-            float jitterX = ((float)random.NextDouble() * 2f - 1f) * positionJitter;
-            float jitterZ = ((float)random.NextDouble() * 2f - 1f) * positionJitter;
+            float jitterX = randomSpawnArea == null
+                ? ((float)random.NextDouble() * 2f - 1f) * positionJitter
+                : 0f;
+            float jitterZ = randomSpawnArea == null
+                ? ((float)random.NextDouble() * 2f - 1f) * positionJitter
+                : 0f;
             float yaw = (float)random.NextDouble() * 360f;
             Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
             item.transform.rotation = rotation;
@@ -115,7 +128,9 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
             float verticalClearance = itemCollider != null
                 ? itemCollider.bounds.extents.y + surfaceClearance
                 : surfaceClearance;
-            Vector3 horizontalPosition = spawnPoint.position + new Vector3(jitterX, 0f, jitterZ);
+            Vector3 horizontalPosition = randomSpawnArea != null
+                ? GetRandomAreaPosition(random, usedAreaPositions)
+                : spawnPoint.position + new Vector3(jitterX, 0f, jitterZ);
             float surfaceY = FindSurfaceY(horizontalPosition);
             Vector3 targetPosition = new(horizontalPosition.x, surfaceY + verticalClearance, horizontalPosition.z);
             item.transform.SetPositionAndRotation(targetPosition, rotation);
@@ -151,6 +166,37 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
         }
 
         return spawnPosition.y;
+    }
+
+    private Vector3 GetRandomAreaPosition(System.Random random, List<Vector3> usedPositions)
+    {
+        Bounds bounds = randomSpawnArea.bounds;
+        Vector3 candidate = bounds.center;
+        for (int attempt = 0; attempt < 64; attempt++)
+        {
+            candidate = new Vector3(
+                Mathf.Lerp(bounds.min.x, bounds.max.x, (float)random.NextDouble()),
+                bounds.center.y,
+                Mathf.Lerp(bounds.min.z, bounds.max.z, (float)random.NextDouble()));
+
+            bool separated = true;
+            foreach (Vector3 usedPosition in usedPositions)
+            {
+                if (Vector2.Distance(
+                        new Vector2(candidate.x, candidate.z),
+                        new Vector2(usedPosition.x, usedPosition.z)) < minimumRandomSeparation)
+                {
+                    separated = false;
+                    break;
+                }
+            }
+
+            if (separated)
+                break;
+        }
+
+        usedPositions.Add(candidate);
+        return candidate;
     }
 
     private void ResolveReferences()
@@ -238,6 +284,13 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
 
     private void RebuildSpawnBounds()
     {
+        if (randomSpawnArea != null)
+        {
+            spawnBounds = randomSpawnArea.bounds;
+            spawnBoundsReady = true;
+            return;
+        }
+
         spawnBoundsReady = spawnPoints != null && spawnPoints.Length > 0;
         if (!spawnBoundsReady)
             return;
