@@ -9,10 +9,10 @@ public sealed class InteractiveTreeVisual : MonoBehaviour
     [SerializeField] private TreeVisualStageSettings stageSettings;
 
     [Header("Renderer References (assign in Inspector)")]
-    [Tooltip("Renderer showing the tree's leaf canopy. Disabled in the leaf-drop and dried stages.")]
-    [SerializeField] private Renderer leafRenderer;
-    [Tooltip("Renderer showing the tree's trunk/branches. Material swaps in the dried stage.")]
-    [SerializeField] private Renderer trunkRenderer;
+    [Tooltip("Renderers showing the tree's leaf/canopy clusters. Disabled in the leaf-drop and dried stages.")]
+    [SerializeField] private Renderer[] leafRenderers;
+    [Tooltip("Renderers showing the tree's trunk and branches. Material swaps in the dried stage.")]
+    [SerializeField] private Renderer[] trunkRenderers;
 
     private int appliedStage = -1;
 
@@ -39,22 +39,43 @@ public sealed class InteractiveTreeVisual : MonoBehaviour
         appliedStage = stage;
 
         bool leavesVisible = stage < TreeVisualStageSettings.StageLeafDrop;
-        if (leafRenderer != null)
+        Material leafMaterial = null;
+        if (stageSettings != null)
         {
-            leafRenderer.enabled = leavesVisible;
-            if (leavesVisible && stageSettings != null)
+            leafMaterial = stage == TreeVisualStageSettings.StageHealthy
+                ? stageSettings.HealthyLeafMaterial
+                : stageSettings.YellowingLeafMaterial;
+        }
+
+        if (leafRenderers != null)
+        {
+            for (int i = 0; i < leafRenderers.Length; i++)
             {
-                leafRenderer.sharedMaterial = stage == TreeVisualStageSettings.StageHealthy
-                    ? stageSettings.HealthyLeafMaterial
-                    : stageSettings.YellowingLeafMaterial;
+                Renderer leafRenderer = leafRenderers[i];
+                if (leafRenderer == null)
+                    continue;
+
+                leafRenderer.enabled = leavesVisible;
+                if (leavesVisible && leafMaterial != null)
+                    leafRenderer.sharedMaterial = leafMaterial;
             }
         }
 
-        if (trunkRenderer != null && stageSettings != null)
+        Material trunkMaterial = null;
+        if (stageSettings != null)
         {
-            trunkRenderer.sharedMaterial = stage == TreeVisualStageSettings.StageDried
+            trunkMaterial = stage == TreeVisualStageSettings.StageDried
                 ? stageSettings.DriedTrunkMaterial
                 : stageSettings.NormalTrunkMaterial;
+        }
+
+        if (trunkRenderers != null && trunkMaterial != null)
+        {
+            for (int i = 0; i < trunkRenderers.Length; i++)
+            {
+                if (trunkRenderers[i] != null)
+                    trunkRenderers[i].sharedMaterial = trunkMaterial;
+            }
         }
     }
 }
