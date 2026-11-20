@@ -28,6 +28,8 @@ public sealed class ClimateTerrainController : MonoBehaviour
     private bool externalControl;
     private float displayedEnvironmentPollution;
     private float targetEnvironmentPollution;
+    private float lastAppliedEnvironmentPollution = -1f;
+    private const float ExternalApplyStep = 0.01f;
 
     public int CurrentStage => currentStage;
     public float CurrentEnvironmentPollution => displayedEnvironmentPollution;
@@ -153,6 +155,15 @@ public sealed class ClimateTerrainController : MonoBehaviour
             return;
 
         displayedEnvironmentPollution = nextPollution;
+
+        // Resizing TerrainData rebuilds the terrain collider and SetAlphamaps re-uploads
+        // the splat map; doing both every frame on several terrains causes frame spikes on
+        // mobile VR. Apply in 1% steps (and always on the final value) instead.
+        bool reachedTarget = Mathf.Approximately(nextPollution, targetEnvironmentPollution);
+        if (!reachedTarget && Mathf.Abs(nextPollution - lastAppliedEnvironmentPollution) < ExternalApplyStep)
+            return;
+
+        lastAppliedEnvironmentPollution = nextPollution;
         ApplyContinuousEnvironment(displayedEnvironmentPollution);
     }
 

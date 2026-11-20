@@ -32,8 +32,44 @@ namespace Denizinyeri.Recycling
 
         private void Awake()
         {
+            EnsureGrabColliderCoversVisual();
             CacheComponents();
             CaptureSpawnPose();
+        }
+
+        /// <summary>
+        /// XR ray/near casters only hit colliders, never renderers. If the authored
+        /// BoxCollider is drastically smaller than the visible mesh on every axis
+        /// (e.g. it was sized without the parent scale), the ray slides past the
+        /// visible object and the item becomes ungrabbable. Repair only that case;
+        /// any collider that covers at least half of the mesh on some axis is left
+        /// exactly as authored.
+        /// </summary>
+        private void EnsureGrabColliderCoversVisual()
+        {
+            if (!TryGetComponent(out BoxCollider box) ||
+                !TryGetComponent(out MeshFilter meshFilter) ||
+                meshFilter.sharedMesh == null)
+            {
+                return;
+            }
+
+            Bounds meshBounds = meshFilter.sharedMesh.bounds;
+            Vector3 meshSize = meshBounds.size;
+            Vector3 boxSize = box.size;
+            const float minimumCoverage = 0.5f;
+            if (boxSize.x >= meshSize.x * minimumCoverage ||
+                boxSize.y >= meshSize.y * minimumCoverage ||
+                boxSize.z >= meshSize.z * minimumCoverage)
+            {
+                return;
+            }
+
+            box.center = meshBounds.center;
+            box.size = meshSize;
+            Debug.LogWarning(
+                $"{name}: BoxCollider was much smaller than its mesh ({boxSize} vs {meshSize}); " +
+                "it was resized so XR rays can select it. Fix the collider in the scene/prefab.", this);
         }
 
         private void CacheComponents()

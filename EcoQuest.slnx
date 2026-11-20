@@ -1,0 +1,17 @@
+﻿<Solution>
+  <Project Path="Denizinyeri.Menu.Runtime.csproj" />
+  <Project Path="Unity.XR.Interaction.Toolkit.Samples.StarterAssets.csproj" />
+  <Project Path="Unity.XR.Interaction.Toolkit.Samples.DeviceSimulator.csproj" />
+  <Project Path="Unity.XR.Interaction.Toolkit.Samples.StarterAssets.Editor.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Unity.XR.Interaction.Toolkit.Samples.Hands.csproj" />
+  <Project Path="Unity.XR.Hands.Samples.VisualizerSample.csproj" />
+  <Project Path="Denizinyeri.Recycling.Tests.Editor.csproj" />
+  <Project Path="Denizinyeri.Recycling.Editor.csproj" />
+  <Project Path="Denizinyeri.Menu.Tests.Editor.csproj" />
+  <Project Path="Denizinyeri.Recycling.Runtime.csproj" />
+  <Project Path="Denizinyeri.Menu.Editor.csproj" />
+  <Project Path="Denizinyeri.Recycling.Demo.Editor.csproj" />
+  <Project Path="Unity.XR.Interaction.Toolkit.Samples.Hands.Editor.csproj" />
+</Solution>

@@ -121,9 +121,12 @@ namespace Denizinyeri.Recycling
             for (int i = 1; i < renderers.Length; i++)
                 worldBounds.Encapsulate(renderers[i].bounds);
 
+            // InverseTransformVector can produce negative components for rotated
+            // targets; collider sizes must be positive.
+            Vector3 localSize = target.transform.InverseTransformVector(worldBounds.size);
             return new Bounds(
                 target.transform.InverseTransformPoint(worldBounds.center),
-                target.transform.InverseTransformVector(worldBounds.size));
+                new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z)));
         }
 
         private static T GetOrAdd<T>(GameObject target) where T : Component

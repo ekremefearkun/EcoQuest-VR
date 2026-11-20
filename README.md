@@ -871,6 +871,13 @@ Sahneyi baştan kuran `BuildAll` elle yapılan değişiklikleri üzerine yazabil
 - `WasteTagger`: seçilen modelleri kategoriye göre etiketleyip prefablaştırır.
 - Özel inspector’lar: catalog, bin, item ve spawn point doğrulama/kolay düzenleme sağlar.
 
+### Oyun sahnesi doğrulayıcısı
+
+`Assets/_Game/Gamze/Editor/GameSceneValidator.cs`, Build Settings'teki sahneleri açıp şunları denetler: eksik script, EventSystem/XRUIInputModule eksikliği, grab etkileşimcisiyle aynı etkileşim katmanını paylaşan teleport alanları, her atık kategorisi için kutu bulunması, atık collider'ının görseli kaplaması ve `LevelFlowController` hedef sahnesi.
+
+- Editörde: `Tools > RecycleGame > Validate Game Scenes`
+- Batch: `-batchmode -executeMethod GameSceneValidator.ValidateBatch` (hata varsa çıkış kodu 1)
+
 ### Menü araçları
 
 Belgelenen batch girişleri:
@@ -985,6 +992,7 @@ Bu tablo, commit mesajları, proje içi teknik belgeler ve mevcut kodda bulunan 
 | Sınıf tutorial’ında atık sayısının değişmesi | Sahne optimizasyonu sırasında hedef içerik kaydı | `0ebd508` ile sekiz atık korunacak biçimde düzeltildi | Tutorial expected count için otomatik scene validation ekleyin |
 | Recycling sahnelerinin değişiklik sonrası bozulması / ağırlaşması | Birleşen sahne ve asset değişiklikleri | `e017057` ile sahneler restore ve optimize edildi | Sahne değişikliklerini küçük commitlere bölün, cihaz profili alın |
 | Hareket konfigürasyonunun ekip kararından sapması | `61605a9` teleport-only yaptı; daha sonra menü varsayılanı `Both` oldu | Konfor ayarları `XrComfortApplier` altında merkezileştirildi | Ürün kararı verip sahne serialize ayarları ve menu default’unu eşitleyin |
+| Bahçede XR ışınıyla çöp seçilemiyor; ışın zemini seçiyor | (1) Görünmez `Teleportation Area` / `Zemin` teleport alanları **Default** etkileşim katmanındaydı; Near-Far grab ışını zemini geçerli hedef sayıp çöplerin önüne koyuyordu. (2) Bahçedeki 18 atığın BoxCollider'ı ebeveyn ölçeği (2 × 2,054 = 4,109) hesaba katılmadan üretilmişti; collider görselin ~%24'ü kadardı. (3) Evsel atık vardı ama Evsel kutusu yoktu; tur bitemiyordu | Teleport alanları `Teleport` etkileşim katmanına alındı; collider'lar ×4,1087 düzeltildi; `GardenBin_Evsel` eklendi; `WasteItem` aşırı küçük collider'ı runtime'da onarıp uyarı veriyor | `Tools > RecycleGame > Validate Game Scenes` doğrulayıcısını sahne değişikliklerinden sonra çalıştırın |
 | Shader import sırasında `Simulation/*` unsupported warning’leri | XR/AR Simulation shader’ları bazı import/derleme hedeflerinde subshader bulamıyor | Bunlar ana `RecycleGame/Toon` shader hatasıyla karıştırılmamalı; hedef platform shader logu ayrı incelenmeli | Android build’de gerçekten kullanılan shader variantlarını doğrulayın |
 | Batch process Package Manager / license uyarıları | `-noUpm`, lisans servisi veya asset import worker bağlamında çalıştırılan otomasyon | Normal Editor oturumunda paketleri çözdürmek ve doğru lisanslı Unity process kullanmak gerekir | Batch logunu runtime Console hatası gibi yorumlamayın; komut satırını kaydedin |
 

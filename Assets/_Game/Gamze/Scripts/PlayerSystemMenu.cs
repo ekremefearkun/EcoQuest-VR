@@ -1,4 +1,4 @@
-using TMPro;
+using Denizinyeri.Menu;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -6,7 +6,8 @@ using UnityEngine.UI;
 
 public sealed class PlayerSystemMenu : MonoBehaviour
 {
-    private const string VolumePreferenceKey = "MasterVolume";
+    // Legacy key written by older builds; migrated once into MenuSettings.MasterVolume.
+    private const string LegacyVolumePreferenceKey = "MasterVolume";
 
     [SerializeField] private GameObject menuPanel;
     [SerializeField] private GameObject quitConfirmationPanel;
@@ -48,13 +49,23 @@ public sealed class PlayerSystemMenu : MonoBehaviour
         toggleMenuAction.AddBinding("<Keyboard>/escape");
         toggleMenuAction.performed += _ => ToggleMenu();
 
-        restartButton?.onClick.AddListener(RestartLevel);
-        mainMenuButton?.onClick.AddListener(ReturnToMainMenu);
-        quitButton?.onClick.AddListener(ShowQuitConfirmation);
-        confirmQuitButton?.onClick.AddListener(QuitGame);
-        cancelQuitButton?.onClick.AddListener(HideQuitConfirmation);
+        // Explicit Unity null checks: the ?. operator bypasses UnityEngine.Object's
+        // overloaded == and throws on unassigned/destroyed serialized references.
+        AddClickListener(restartButton, RestartLevel);
+        AddClickListener(mainMenuButton, ReturnToMainMenu);
+        AddClickListener(quitButton, ShowQuitConfirmation);
+        AddClickListener(confirmQuitButton, QuitGame);
+        AddClickListener(cancelQuitButton, HideQuitConfirmation);
 
-        float savedVolume = PlayerPrefs.GetFloat(VolumePreferenceKey, 1f);
+        // The main menu (MenuSettings) owns master volume. This in-level slider used to
+        // keep its own PlayerPrefs key and overwrote the menu value on every level load.
+        if (PlayerPrefs.HasKey(LegacyVolumePreferenceKey))
+        {
+            MenuSettings.MasterVolume = PlayerPrefs.GetFloat(LegacyVolumePreferenceKey, MenuSettings.MasterVolume);
+            PlayerPrefs.DeleteKey(LegacyVolumePreferenceKey);
+        }
+
+        float savedVolume = MenuSettings.MasterVolume;
         AudioListener.volume = savedVolume;
         if (volumeSlider != null)
         {
@@ -62,8 +73,20 @@ public sealed class PlayerSystemMenu : MonoBehaviour
             volumeSlider.onValueChanged.AddListener(SetVolume);
         }
 
-        menuPanel?.SetActive(false);
-        quitConfirmationPanel?.SetActive(false);
+        SetPanelActive(menuPanel, false);
+        SetPanelActive(quitConfirmationPanel, false);
+    }
+
+    private static void AddClickListener(Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button != null)
+            button.onClick.AddListener(action);
+    }
+
+    private static void SetPanelActive(GameObject panel, bool active)
+    {
+        if (panel != null)
+            panel.SetActive(active);
     }
 
     private void OnEnable()
@@ -87,9 +110,9 @@ public sealed class PlayerSystemMenu : MonoBehaviour
     public void ToggleMenu()
     {
         menuVisible = !menuVisible;
-        menuPanel?.SetActive(menuVisible);
+        SetPanelActive(menuPanel, menuVisible);
         if (!menuVisible)
-            quitConfirmationPanel?.SetActive(false);
+            SetPanelActive(quitConfirmationPanel, false);
         Time.timeScale = menuVisible ? 0f : 1f;
     }
 
@@ -107,12 +130,12 @@ public sealed class PlayerSystemMenu : MonoBehaviour
 
     private void ShowQuitConfirmation()
     {
-        quitConfirmationPanel?.SetActive(true);
+        SetPanelActive(quitConfirmationPanel, true);
     }
 
     private void HideQuitConfirmation()
     {
-        quitConfirmationPanel?.SetActive(false);
+        SetPanelActive(quitConfirmationPanel, false);
     }
 
     private void QuitGame()
@@ -123,8 +146,7 @@ public sealed class PlayerSystemMenu : MonoBehaviour
 
     private void SetVolume(float value)
     {
-        AudioListener.volume = value;
-        PlayerPrefs.SetFloat(VolumePreferenceKey, value);
-        PlayerPrefs.Save();
+        // MenuSettings saves, applies AudioListener.volume and notifies listeners.
+        MenuSettings.MasterVolume = value;
     }
 }

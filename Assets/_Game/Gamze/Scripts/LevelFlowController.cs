@@ -63,7 +63,8 @@ public sealed class LevelFlowController : MonoBehaviour
     {
         transitionStarted = true;
         Time.timeScale = 1f;
-        environmentHealth?.SetHealth(1f);
+        if (environmentHealth != null)
+            environmentHealth.SetHealth(1f);
 
         if (completionText != null)
         {
@@ -76,6 +77,16 @@ public sealed class LevelFlowController : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(transitionDelay);
         Time.timeScale = 1f;
+
+        if (string.IsNullOrWhiteSpace(nextSceneName) || !Application.CanStreamedLevelBeLoaded(nextSceneName))
+        {
+            // Loading a scene that is not in Build Settings throws and leaves the
+            // player stuck on the completion panel; fall back to the first build scene.
+            Debug.LogError($"{name}: Next scene '{nextSceneName}' is not in Build Settings. Loading build index 0 instead.", this);
+            SceneManager.LoadScene(0);
+            yield break;
+        }
+
         SceneManager.LoadScene(nextSceneName);
     }
 }

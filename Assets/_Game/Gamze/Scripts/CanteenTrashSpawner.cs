@@ -23,6 +23,7 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
     [SerializeField] private bool allowKeyboardReset = true;
 
     private readonly Dictionary<WasteItem, float> pendingWrongReturns = new();
+    private readonly List<WasteItem> completedReturnsBuffer = new();
     private int roundIndex;
     private int observedIncorrectCount;
     private Bounds spawnBounds;
@@ -235,7 +236,8 @@ public sealed class CanteenTrashSpawner : MonoBehaviour
         if (pendingWrongReturns.Count == 0)
             return;
 
-        List<WasteItem> completedReturns = new();
+        List<WasteItem> completedReturns = completedReturnsBuffer;
+        completedReturns.Clear();
         foreach (KeyValuePair<WasteItem, float> pendingReturn in pendingWrongReturns)
         {
             WasteItem item = pendingReturn.Key;
