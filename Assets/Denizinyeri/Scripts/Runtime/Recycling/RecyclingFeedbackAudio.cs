@@ -26,6 +26,21 @@ namespace Denizinyeri.Recycling
             completeClip = CreateToneSequence("Round complete feedback", 0.55f, 523.25f, 1046.5f, 0.50f);
         }
 
+        private void OnDestroy()
+        {
+            // Clips are generated at runtime and are not assets; release them with the component.
+            DestroyClip(ref correctClip);
+            DestroyClip(ref incorrectClip);
+            DestroyClip(ref completeClip);
+        }
+
+        private static void DestroyClip(ref AudioClip clip)
+        {
+            if (clip != null)
+                Destroy(clip);
+            clip = null;
+        }
+
         public void PlayCorrect()
         {
             Play(correctClip);

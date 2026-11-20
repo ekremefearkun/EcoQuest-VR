@@ -735,6 +735,29 @@ Projede AI/harici kaynaklı modeller ve Asset Store paketleri bulunur. Model ekl
 
 kontrol edin. Görsel olarak küçük bir atık için yüksek poligonlu model ve çok sayıda ayrı material mobil VR’da pahalıdır.
 
+### İsteğe bağlı alıştırma (ilk bölüm)
+
+`ClassScene` ilk girişte bir karşılama paneli gösterir: **Alıştırma Yap** / **Alıştırmayı Geç**. Alıştırma uygulamalıdır ve her adım oyuncunun yaptığı işle ilerler: kontrolcü ışınıyla DEVAM'a basma → ışını çöpe doğrultma → kavrama tuşuyla alma → doğru renkteki kutuyu bulma → kutuya bırakma → puan/bölüm sonu açıklaması. Hedef çöp ve kutu yeşil bir okla işaretlenir; adımlar kısa bir sesle, doğru/yanlış atış mevcut `RecyclingFeedbackAudio` sesleriyle bildirilir.
+
+- Alıştırma özel bir **alıştırma çöpü** kullanır (`WasteItem.IsPractice`). Kutular onu değerlendirir ama `RecyclingGameManager` saymaz; alıştırma puanı bölüm puanına karışmaz.
+- "Alıştırmayı Bırak" her adımda vardır. Yanlış kutu adımı kilitlemez, çöpü düşürmek "tekrar al" adımına döndürür, kaybolan çöp oyuncunun önüne geri gelir.
+- Bitince/çıkınca tüm geçici nesneler (panel, ok, alıştırma çöpü) silinir; oyuncu henüz atık ayırmadıysa tur saati sıfırdan başlar.
+- Durum mevcut `MenuSettings.Store` (PlayerPrefs) ile `Denizinyeri.Tutorial.*` anahtarlarında saklanır (`TutorialProgress`). Panel bir kez cevaplandıktan sonra tekrar gösterilmez; ana menüdeki **ALIŞTIRMAYI BAŞLAT** düğmesi alıştırmayı yeniden açar; "İlerlemeyi sıfırla" alıştırmayı tekrar önerir.
+- Kurulum: `Tools > RecycleGame > Install Tutorial` (`TutorialSetup`). Kod: `Assets/Denizinyeri/Menu/Runtime/Tutorial`. Testler: `TutorialFlowTests` / `TutorialProgressTests` (EditMode) ve gerçek sahnelerde uçtan uca `TutorialPlayModeTests` (PlayMode; `TUTORIAL_CAPTURE_DIR` ayarlıysa oyuncu görüntüsü de kaydeder).
+
+### Kampüs gerçekçilik geçişi (Faz 2)
+
+Sınıf, Kantin ve Bahçe sahneleri aynı kampüsü paylaşır; görsel iyileştirmeler ortak materyal/prefab/terrain varlıkları üzerinden yapıldığı için üç sahneye birlikte yansır. Geçiş tekrarlanabilir bir editör aracıdır: `Tools > RecycleGame > Environment Upgrade (assets + scenes)` (batch: `-executeMethod EnvironmentUpgrade.RunBatch -upgradeStep assets|scenes|all`, occlusion bake'i atlamak için `-skipOcclusion x`).
+
+- **`RecycleGame/World Aligned Lit`** (`Assets/_Game/Environment/Shaders`): ölçeklenmiş küplerden ve UV'siz mesh'lerden oluşan mimari için dünya hizalı PBR. Baskın normal eksenine göre tek projeksiyon seçer; triplanar'ın üçte biri maliyetle her duvarda gerçek ölçekli doku verir. Okul sıvası, okul vurgu panelleri, kantin sıvası, bahçe duvarı, ağaç gövde/taç ve detay materyalleri bunu kullanır.
+- **Toon → URP Lit:** oyun sahnelerinde kullanılan tüm `RecycleGame/Toon` materyalleri (menü hariç) Lit'e çevrildi. Toon'un ters-kabuk outline pass'i her nesneyi iki kez çiziyordu.
+- **Zemin:** ortak `New Terrain 3` dört katmanla (çim, altıgen beton kilitli parke, asfalt, çakıl) avlu/kaldırım/yol/peyzaj olarak yeniden boyandı; düz zeminin gölge düşürmesi kapatıldı.
+- **Dağlar:** iklim aşaması katmanları (kar/kaya) 288 m gerilmiş resimler yerine tekrar eden PBR kaya ve kar dokularıyla değiştirildi; aşama mantığı (`ClimateTerrainController`) aynı.
+- **Mimari detay:** `BuildingDetailGenerator`, okul ve kantin duvarlarına ışın atarak yüzeye oturan süpürgelikleri, okul köşelerine iniş borularını, kantin kapısına aplikleri ve avlu kaldırımına bordürleri üretir. Her tür sahne başına tek birleşik mesh'tir (`Assets/_Game/Environment/Generated`).
+- **Işık/atmosfer:** sahne başına ayrı güneş, trilight ortam ve lineer sis — Sınıf: sabah (GD güneş), Kantin: öğle, Bahçe: ikindi (GB, sıcak, uzun gölge). Güneş artık avluya bakan cepheleri aydınlatır.
+- **Performans:** `Performance URP Config` gölgesi 2,5 m/4096'dan 30 m/2 cascade/2048'e; çevre statik batching; küçük ve zemin örtüsü nesnelerde gölge kapalı; 1,2 m altı statik nesnelere mesafe cull'lu `LODGroup`; sahne başına occlusion culling bake; oyun sahnelerinde 1024 px üstü dokulara Android 1024/ASTC sınırı.
+- **Görsel denetim:** `Tools > RecycleGame > Audit Build Scenes` (`SceneAuditor`), her build sahnesinin nesne/üçgen/materyal/ışık/gölge sayılarını ve XR rig göz hizasından ekran görüntülerini üretir (batch'te `-nographics` olmadan çalıştırın).
+
 ### Quest performans ilkeleri
 
 - Baked ışığı ve light probe’ları mümkün olduğunca koruyun.
@@ -871,6 +894,13 @@ Sahneyi baştan kuran `BuildAll` elle yapılan değişiklikleri üzerine yazabil
 - `WasteTagger`: seçilen modelleri kategoriye göre etiketleyip prefablaştırır.
 - Özel inspector’lar: catalog, bin, item ve spawn point doğrulama/kolay düzenleme sağlar.
 
+### Oyun sahnesi doğrulayıcısı
+
+`Assets/_Game/Gamze/Editor/GameSceneValidator.cs`, Build Settings'teki sahneleri açıp şunları denetler: eksik script, EventSystem/XRUIInputModule eksikliği, grab etkileşimcisiyle aynı etkileşim katmanını paylaşan teleport alanları, her atık kategorisi için kutu bulunması, atık collider'ının görseli kaplaması ve `LevelFlowController` hedef sahnesi.
+
+- Editörde: `Tools > RecycleGame > Validate Game Scenes`
+- Batch: `-batchmode -executeMethod GameSceneValidator.ValidateBatch` (hata varsa çıkış kodu 1)
+
 ### Menü araçları
 
 Belgelenen batch girişleri:
@@ -985,6 +1015,7 @@ Bu tablo, commit mesajları, proje içi teknik belgeler ve mevcut kodda bulunan 
 | Sınıf tutorial’ında atık sayısının değişmesi | Sahne optimizasyonu sırasında hedef içerik kaydı | `0ebd508` ile sekiz atık korunacak biçimde düzeltildi | Tutorial expected count için otomatik scene validation ekleyin |
 | Recycling sahnelerinin değişiklik sonrası bozulması / ağırlaşması | Birleşen sahne ve asset değişiklikleri | `e017057` ile sahneler restore ve optimize edildi | Sahne değişikliklerini küçük commitlere bölün, cihaz profili alın |
 | Hareket konfigürasyonunun ekip kararından sapması | `61605a9` teleport-only yaptı; daha sonra menü varsayılanı `Both` oldu | Konfor ayarları `XrComfortApplier` altında merkezileştirildi | Ürün kararı verip sahne serialize ayarları ve menu default’unu eşitleyin |
+| Bahçede XR ışınıyla çöp seçilemiyor; ışın zemini seçiyor | (1) Görünmez `Teleportation Area` / `Zemin` teleport alanları **Default** etkileşim katmanındaydı; Near-Far grab ışını zemini geçerli hedef sayıp çöplerin önüne koyuyordu. (2) Bahçedeki 18 atığın BoxCollider'ı ebeveyn ölçeği (2 × 2,054 = 4,109) hesaba katılmadan üretilmişti; collider görselin ~%24'ü kadardı. (3) Evsel atık vardı ama Evsel kutusu yoktu; tur bitemiyordu | Teleport alanları `Teleport` etkileşim katmanına alındı; collider'lar ×4,1087 düzeltildi; `GardenBin_Evsel` eklendi; `WasteItem` aşırı küçük collider'ı runtime'da onarıp uyarı veriyor | `Tools > RecycleGame > Validate Game Scenes` doğrulayıcısını sahne değişikliklerinden sonra çalıştırın |
 | Shader import sırasında `Simulation/*` unsupported warning’leri | XR/AR Simulation shader’ları bazı import/derleme hedeflerinde subshader bulamıyor | Bunlar ana `RecycleGame/Toon` shader hatasıyla karıştırılmamalı; hedef platform shader logu ayrı incelenmeli | Android build’de gerçekten kullanılan shader variantlarını doğrulayın |
 | Batch process Package Manager / license uyarıları | `-noUpm`, lisans servisi veya asset import worker bağlamında çalıştırılan otomasyon | Normal Editor oturumunda paketleri çözdürmek ve doğru lisanslı Unity process kullanmak gerekir | Batch logunu runtime Console hatası gibi yorumlamayın; komut satırını kaydedin |
 
@@ -1294,6 +1325,8 @@ Kaynaklar:
 - [gitattributes Unity şablonu](https://github.com/gitattributes/gitattributes/blob/master/Unity.gitattributes)
 
 ## Lisans ve üçüncü taraf varlıklar
+
+**Poly Haven dokuları:** `Assets/_Game/Environment/Textures/PolyHaven` altındaki 12 doku seti (asphalt_02, bark_brown_02, gravel_floor, hexagonal_concrete_paving, leafy_grass, plaster_grey_04, plastered_wall, rock_face_03, seaworn_stone_tiles, snow_02, white_stucco_02, wood_planks) [polyhaven.com](https://polyhaven.com) üzerinden **CC0** lisansıyla alınmıştır; ticari kullanım serbesttir, atıf zorunlu değildir. 1K JPG olarak indirilmiş, roughness haritaları 512 px mask'e paketlenmiştir.
 
 Repo kökünde bu inceleme tarihinde bir `LICENSE`, `COPYING` veya toplu `ThirdPartyNotices` dosyası bulunmamaktadır. Bu nedenle projenin açık kaynak olduğu veya her içeriğin yeniden dağıtılabildiği varsayılmamalıdır.
 

@@ -82,6 +82,7 @@ namespace RecycleGame.Muhammed
         private RaycastHit[] groundHits;
         private float smoothedGroundY;
         private bool hasGroundHeight;
+        private bool ownsMeowClip;
 
         private void Reset()
         {
@@ -128,7 +129,17 @@ namespace RecycleGame.Muhammed
                 visualRoot = FindVisualRoot();
 
             if (meowClip == null)
+            {
                 meowClip = CreateProceduralMeow();
+                ownsMeowClip = true;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            // The procedural clip is not an asset; release it together with the cat.
+            if (ownsMeowClip && meowClip != null)
+                Destroy(meowClip);
         }
 
         private void OnEnable()

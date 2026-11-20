@@ -51,6 +51,12 @@ namespace Denizinyeri.Recycling
         private int score;
         private float roundStartTime;
         private bool roundComplete;
+        private int displayedScore = -1;
+        private int displayedCombo = -1;
+        private int displayedCorrect = -1;
+        private int displayedIncorrect = -1;
+        private int displayedTotal = -1;
+        private int displayedSeconds = -1;
 
         public int CorrectCount => correctCount;
         public int IncorrectCount => incorrectCount;
@@ -129,7 +135,7 @@ namespace Denizinyeri.Recycling
 
         public void TrySort(WasteItem item, RecycleBin targetBin)
         {
-            if (roundComplete || item == null || targetBin == null || !item.TryBeginSortAttempt())
+            if (roundComplete || item == null || targetBin == null || item.IsPractice || !item.TryBeginSortAttempt())
                 return;
 
             if (item.Category == targetBin.AcceptedCategory)
@@ -177,7 +183,11 @@ namespace Denizinyeri.Recycling
         private void RefreshItemList()
         {
             items.Clear();
-            items.AddRange(FindObjectsByType<WasteItem>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            foreach (WasteItem item in FindObjectsByType<WasteItem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!item.IsPractice)
+                    items.Add(item);
+            }
             items.Sort((left, right) => string.CompareOrdinal(left.name, right.name));
         }
 
@@ -187,6 +197,23 @@ namespace Denizinyeri.Recycling
                 return;
 
             float elapsed = Mathf.Max(0f, Time.time - roundStartTime);
+
+            // Rebuilding the TMP string every frame allocates garbage and forces a mesh
+            // rebuild; only do it when something visible actually changed.
+            int elapsedSeconds = Mathf.RoundToInt(elapsed);
+            if (score == displayedScore && combo == displayedCombo && correctCount == displayedCorrect &&
+                incorrectCount == displayedIncorrect && items.Count == displayedTotal && elapsedSeconds == displayedSeconds)
+            {
+                return;
+            }
+
+            displayedScore = score;
+            displayedCombo = combo;
+            displayedCorrect = correctCount;
+            displayedIncorrect = incorrectCount;
+            displayedTotal = items.Count;
+            displayedSeconds = elapsedSeconds;
+
             scoreText.text =
                 $"PUAN  {score:0000}     KALAN  {Mathf.Max(0, items.Count - correctCount)}/{items.Count}\n" +
                 $"SERİ  x{combo}        HATA  {incorrectCount}        SÜRE  {elapsed:0}s";

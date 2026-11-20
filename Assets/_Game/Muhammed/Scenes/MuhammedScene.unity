@@ -869,7 +869,7 @@ MonoBehaviour:
   groundProbeHeight: 0.8
   groundProbeDistance: 2
   groundFollowSpeed: 24
-  meowClip: {fileID: 8300000, guid: 24a29ace833531746bbd106f99155730, type: 3}
+  meowClip: {fileID: 0}
   meowVolume: 0.65
 --- !u!82 &161235118
 AudioSource:

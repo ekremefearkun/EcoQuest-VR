@@ -107,6 +107,7 @@ namespace Denizinyeri.Menu
 
             store.DeleteKey(Prefix + "LastLevel");
             store.Save();
+            TutorialProgress.Reset(); // a full reset offers the tutorial again
             RecordChanged?.Invoke(null);
         }
 
