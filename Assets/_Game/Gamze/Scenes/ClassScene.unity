@@ -42516,6 +42516,57 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &1801879300
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1801879302}
+  - component: {fileID: 1801879301}
+  m_Layer: 0
+  m_Name: Alistirma (Tutorial)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1801879301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1801879300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35596157ffa7b174ea6fae8db04c25c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Denizinyeri.Menu.Runtime::Denizinyeri.Menu.TutorialController
+  font: {fileID: 11400000, guid: 7471da8393758754c922ad7cddb02847, type: 2}
+  panelSprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  markerMaterial: {fileID: 2100000, guid: 498741e5489034d4393741038d6db20f, type: 2}
+  preferredCategory: 1
+  binReachDistance: 2
+  dropGraceSeconds: 1.2
+  completionNoticeSeconds: 4
+--- !u!4 &1801879302
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1801879300}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1803312481
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -51659,3 +51710,4 @@ SceneRoots:
   - {fileID: 5129384700120209458}
   - {fileID: 6604117300480971726}
   - {fileID: 159378144}
+  - {fileID: 1801879302}

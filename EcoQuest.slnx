@@ -14,4 +14,5 @@
   <Project Path="Denizinyeri.Menu.Editor.csproj" />
   <Project Path="Denizinyeri.Recycling.Demo.Editor.csproj" />
   <Project Path="Unity.XR.Interaction.Toolkit.Samples.Hands.Editor.csproj" />
+  <Project Path="Denizinyeri.Menu.Tests.PlayMode.csproj" />
 </Solution>

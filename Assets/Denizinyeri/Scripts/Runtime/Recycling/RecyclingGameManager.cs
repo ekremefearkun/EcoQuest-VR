@@ -135,7 +135,7 @@ namespace Denizinyeri.Recycling
 
         public void TrySort(WasteItem item, RecycleBin targetBin)
         {
-            if (roundComplete || item == null || targetBin == null || !item.TryBeginSortAttempt())
+            if (roundComplete || item == null || targetBin == null || item.IsPractice || !item.TryBeginSortAttempt())
                 return;
 
             if (item.Category == targetBin.AcceptedCategory)
@@ -183,7 +183,11 @@ namespace Denizinyeri.Recycling
         private void RefreshItemList()
         {
             items.Clear();
-            items.AddRange(FindObjectsByType<WasteItem>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            foreach (WasteItem item in FindObjectsByType<WasteItem>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (!item.IsPractice)
+                    items.Add(item);
+            }
             items.Sort((left, right) => string.CompareOrdinal(left.name, right.name));
         }
 

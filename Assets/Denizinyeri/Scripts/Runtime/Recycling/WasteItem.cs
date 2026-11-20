@@ -28,6 +28,14 @@ namespace Denizinyeri.Recycling
         public WasteCategory Category => category;
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? category.ToTurkishName() + " atığı" : displayName;
         public bool IsResolved { get; private set; }
+
+        /// <summary>
+        /// Practice (tutorial) items are judged by the bins but never reach the round's
+        /// score, counters or completion check.
+        /// </summary>
+        public bool IsPractice { get; private set; }
+
+        public void MarkAsPractice() => IsPractice = true;
         public bool CanBeSorted => !IsResolved && !sortAttemptLocked && isActiveAndEnabled;
 
         private void Awake()

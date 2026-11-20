@@ -197,10 +197,38 @@ namespace Denizinyeri.Recycling
             if (item == null || !item.CanBeSorted)
                 return;
 
+            if (item.IsPractice)
+            {
+                SortPractice(item);
+                return;
+            }
+
             if (gameManager == null)
                 gameManager = FindFirstObjectByType<RecyclingGameManager>();
 
             gameManager?.TrySort(item, this);
+        }
+
+        /// <summary>Raised when a practice (tutorial) item enters a bin: item, bin, correct.</summary>
+        public static event System.Action<WasteItem, RecycleBin, bool> PracticeSorted;
+
+        /// <summary>
+        /// Same physical feedback as a real sort (accept animation / reject push / bin flash)
+        /// but without touching the round score.
+        /// </summary>
+        private void SortPractice(WasteItem item)
+        {
+            if (!item.TryBeginSortAttempt())
+                return;
+
+            bool correct = item.Category == acceptedCategory;
+            if (correct)
+                item.Accept(AcceptDestination);
+            else
+                item.Reject(GetRejectDirection(item.transform.position));
+
+            ShowFeedback(correct);
+            PracticeSorted?.Invoke(item, this, correct);
         }
 
         public Vector3 GetRejectDirection(Vector3 itemPosition)

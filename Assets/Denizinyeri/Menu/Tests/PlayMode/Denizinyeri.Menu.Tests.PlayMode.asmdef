@@ -1,0 +1,25 @@
+{
+  "name": "Denizinyeri.Menu.Tests.PlayMode",
+  "rootNamespace": "Denizinyeri.Menu.Tests",
+  "references": [
+    "Denizinyeri.Menu.Runtime",
+    "Denizinyeri.Recycling.Runtime",
+    "Unity.XR.Interaction.Toolkit",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

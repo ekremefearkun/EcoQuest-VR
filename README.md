@@ -735,6 +735,16 @@ Projede AI/harici kaynaklı modeller ve Asset Store paketleri bulunur. Model ekl
 
 kontrol edin. Görsel olarak küçük bir atık için yüksek poligonlu model ve çok sayıda ayrı material mobil VR’da pahalıdır.
 
+### İsteğe bağlı alıştırma (ilk bölüm)
+
+`ClassScene` ilk girişte bir karşılama paneli gösterir: **Alıştırma Yap** / **Alıştırmayı Geç**. Alıştırma uygulamalıdır ve her adım oyuncunun yaptığı işle ilerler: kontrolcü ışınıyla DEVAM'a basma → ışını çöpe doğrultma → kavrama tuşuyla alma → doğru renkteki kutuyu bulma → kutuya bırakma → puan/bölüm sonu açıklaması. Hedef çöp ve kutu yeşil bir okla işaretlenir; adımlar kısa bir sesle, doğru/yanlış atış mevcut `RecyclingFeedbackAudio` sesleriyle bildirilir.
+
+- Alıştırma özel bir **alıştırma çöpü** kullanır (`WasteItem.IsPractice`). Kutular onu değerlendirir ama `RecyclingGameManager` saymaz; alıştırma puanı bölüm puanına karışmaz.
+- "Alıştırmayı Bırak" her adımda vardır. Yanlış kutu adımı kilitlemez, çöpü düşürmek "tekrar al" adımına döndürür, kaybolan çöp oyuncunun önüne geri gelir.
+- Bitince/çıkınca tüm geçici nesneler (panel, ok, alıştırma çöpü) silinir; oyuncu henüz atık ayırmadıysa tur saati sıfırdan başlar.
+- Durum mevcut `MenuSettings.Store` (PlayerPrefs) ile `Denizinyeri.Tutorial.*` anahtarlarında saklanır (`TutorialProgress`). Panel bir kez cevaplandıktan sonra tekrar gösterilmez; ana menüdeki **ALIŞTIRMAYI BAŞLAT** düğmesi alıştırmayı yeniden açar; "İlerlemeyi sıfırla" alıştırmayı tekrar önerir.
+- Kurulum: `Tools > RecycleGame > Install Tutorial` (`TutorialSetup`). Kod: `Assets/Denizinyeri/Menu/Runtime/Tutorial`. Testler: `TutorialFlowTests` / `TutorialProgressTests` (EditMode) ve gerçek sahnelerde uçtan uca `TutorialPlayModeTests` (PlayMode; `TUTORIAL_CAPTURE_DIR` ayarlıysa oyuncu görüntüsü de kaydeder).
+
 ### Kampüs gerçekçilik geçişi (Faz 2)
 
 Sınıf, Kantin ve Bahçe sahneleri aynı kampüsü paylaşır; görsel iyileştirmeler ortak materyal/prefab/terrain varlıkları üzerinden yapıldığı için üç sahneye birlikte yansır. Geçiş tekrarlanabilir bir editör aracıdır: `Tools > RecycleGame > Environment Upgrade (assets + scenes)` (batch: `-executeMethod EnvironmentUpgrade.RunBatch -upgradeStep assets|scenes|all`, occlusion bake'i atlamak için `-skipOcclusion x`).
