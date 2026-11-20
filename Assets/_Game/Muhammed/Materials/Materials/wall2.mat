@@ -8,14 +8,14 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: wall2
-  m_Shader: {fileID: 4800000, guid: 04b5f766751b73b4ab3ca65cd0794aa6, type: 3}
+  m_Shader: {fileID: 4800000, guid: c95aac3619b23664aa8f94af897e8408, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords:
   - _NORMALMAP
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -26,11 +26,11 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 2463ae2e2fa2c274db5ec3360660ba70, type: 3}
-        m_Scale: {x: 1.6, y: 1.6}
+        m_Texture: {fileID: 2800000, guid: 5655086ccff53e04c8ad7b6acf5cf3aa, type: 3}
+        m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: 9baef44533c8a1d449cf3a4735c599df, type: 3}
+        m_Texture: {fileID: 2800000, guid: a0a44399c098fe94ab6298033c80b9f1, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -52,6 +52,10 @@ Material:
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: 2463ae2e2fa2c274db5ec3360660ba70, type: 3}
         m_Scale: {x: 1.6, y: 1.6}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 57393df129682ad47aa864f6618b9de1, type: 3}
+        m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
         m_Texture: {fileID: 0}
@@ -89,7 +93,7 @@ Material:
     - _BakedGIStrength: 1
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
-    - _BumpScale: 0.05
+    - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -120,7 +124,7 @@ Material:
     - _RimSize: 0.75
     - _RimSmoothness: 0.05
     - _ShadowStrength: 1
-    - _Smoothness: 0
+    - _Smoothness: 0.45
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1
     - _SpecularOn: 0
@@ -129,6 +133,7 @@ Material:
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
+    - _TileMeters: 1.6
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
@@ -136,6 +141,7 @@ Material:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Offset: {r: 0, g: 0, b: 0, a: 0}
     - _OutlineColor: {r: 0.06999998, g: 0.06999998, b: 0.089999996, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadeColor: {r: 0.34999996, g: 0.38999996, b: 0.54999995, a: 1}

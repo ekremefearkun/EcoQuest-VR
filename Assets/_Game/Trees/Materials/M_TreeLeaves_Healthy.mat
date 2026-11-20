@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_TreeLeaves_Healthy
-  m_Shader: {fileID: 4800000, guid: 04b5f766751b73b4ab3ca65cd0794aa6, type: 3}
+  m_Shader: {fileID: 4800000, guid: c95aac3619b23664aa8f94af897e8408, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -20,24 +20,34 @@ Material:
   stringTagMap: {}
   disabledShaderPasses:
   - Outline
-  m_LockedProperties:
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 165c1e255c3c93143b0acec43e226ebf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: cc80dc01505ccf041ae590e4bd2bcd18, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 8a8cc4d8f1b0c134aaedb8939d3a4487, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AlphaClip: 0
     - _BakedGIStrength: 1
+    - _BumpScale: 1.5
     - _Cull: 2
     - _Cutoff: 0.5
     - _EmissionOn: 0
     - _GIPosterize: 0.55
     - _GISmoothness: 0.12
     - _GISteps: 4
+    - _Metallic: 0
     - _OutlineSmoothNormals: 0
     - _OutlineWidth: 0.5
     - _RampSmoothness: 0.03
@@ -47,12 +57,15 @@ Material:
     - _RimSize: 0.75
     - _RimSmoothness: 0.05
     - _ShadowStrength: 1
+    - _Smoothness: 0.25
     - _SpecularOn: 0
     - _SpecularSize: 0.25
     - _SpecularSmoothness: 0.02
+    - _TileMeters: 0.9
     m_Colors:
-    - _BaseColor: {r: 0.22, g: 0.58, b: 0.16, a: 1}
+    - _BaseColor: {r: 0.62, g: 0.95, b: 0.45, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _Offset: {r: 0, g: 0, b: 0, a: 0}
     - _OutlineColor: {r: 0.06999998, g: 0.06999998, b: 0.089999996, a: 1}
     - _RimColor: {r: 1, g: 1, b: 1, a: 1}
     - _ShadeColor: {r: 0.1, g: 0.22, b: 0.12, a: 1}

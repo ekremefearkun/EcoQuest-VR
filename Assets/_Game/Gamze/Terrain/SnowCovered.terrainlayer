@@ -7,17 +7,17 @@ TerrainLayer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: SnowCovered
-  m_DiffuseTexture: {fileID: 2800000, guid: eed78e8d9b9993741b273dc47bbbbf95, type: 3}
-  m_NormalMapTexture: {fileID: 0}
-  m_MaskMapTexture: {fileID: 0}
-  m_TileSize: {x: 288, y: 288}
+  m_DiffuseTexture: {fileID: 2800000, guid: 2ea3308f5fa0ea94ab91972f0659e902, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: 490eb35226ab9054ba9b580948b038da, type: 3}
+  m_MaskMapTexture: {fileID: 2800000, guid: 64832b99d631aae478707d1d6e6a6cab, type: 3}
+  m_TileSize: {x: 14, y: 14}
   m_TileOffset: {x: 0, y: 0}
   m_Specular: {r: 0, g: 0, b: 0, a: 0}
   m_Metallic: 0
-  m_Smoothness: 0.5
+  m_Smoothness: 0.35
   m_NormalScale: 1
   m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
   m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 1}
   m_MaskMapRemapMin: {x: 0, y: 0, z: 0, w: 0}
-  m_MaskMapRemapMax: {x: 1, y: 1, z: 1, w: 1}
+  m_MaskMapRemapMax: {x: 0, y: 1, z: 1, w: 0.35}
   m_SmoothnessSource: 1

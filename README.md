@@ -735,6 +735,19 @@ Projede AI/harici kaynaklı modeller ve Asset Store paketleri bulunur. Model ekl
 
 kontrol edin. Görsel olarak küçük bir atık için yüksek poligonlu model ve çok sayıda ayrı material mobil VR’da pahalıdır.
 
+### Kampüs gerçekçilik geçişi (Faz 2)
+
+Sınıf, Kantin ve Bahçe sahneleri aynı kampüsü paylaşır; görsel iyileştirmeler ortak materyal/prefab/terrain varlıkları üzerinden yapıldığı için üç sahneye birlikte yansır. Geçiş tekrarlanabilir bir editör aracıdır: `Tools > RecycleGame > Environment Upgrade (assets + scenes)` (batch: `-executeMethod EnvironmentUpgrade.RunBatch -upgradeStep assets|scenes|all`, occlusion bake'i atlamak için `-skipOcclusion x`).
+
+- **`RecycleGame/World Aligned Lit`** (`Assets/_Game/Environment/Shaders`): ölçeklenmiş küplerden ve UV'siz mesh'lerden oluşan mimari için dünya hizalı PBR. Baskın normal eksenine göre tek projeksiyon seçer; triplanar'ın üçte biri maliyetle her duvarda gerçek ölçekli doku verir. Okul sıvası, okul vurgu panelleri, kantin sıvası, bahçe duvarı, ağaç gövde/taç ve detay materyalleri bunu kullanır.
+- **Toon → URP Lit:** oyun sahnelerinde kullanılan tüm `RecycleGame/Toon` materyalleri (menü hariç) Lit'e çevrildi. Toon'un ters-kabuk outline pass'i her nesneyi iki kez çiziyordu.
+- **Zemin:** ortak `New Terrain 3` dört katmanla (çim, altıgen beton kilitli parke, asfalt, çakıl) avlu/kaldırım/yol/peyzaj olarak yeniden boyandı; düz zeminin gölge düşürmesi kapatıldı.
+- **Dağlar:** iklim aşaması katmanları (kar/kaya) 288 m gerilmiş resimler yerine tekrar eden PBR kaya ve kar dokularıyla değiştirildi; aşama mantığı (`ClimateTerrainController`) aynı.
+- **Mimari detay:** `BuildingDetailGenerator`, okul ve kantin duvarlarına ışın atarak yüzeye oturan süpürgelikleri, okul köşelerine iniş borularını, kantin kapısına aplikleri ve avlu kaldırımına bordürleri üretir. Her tür sahne başına tek birleşik mesh'tir (`Assets/_Game/Environment/Generated`).
+- **Işık/atmosfer:** sahne başına ayrı güneş, trilight ortam ve lineer sis — Sınıf: sabah (GD güneş), Kantin: öğle, Bahçe: ikindi (GB, sıcak, uzun gölge). Güneş artık avluya bakan cepheleri aydınlatır.
+- **Performans:** `Performance URP Config` gölgesi 2,5 m/4096'dan 30 m/2 cascade/2048'e; çevre statik batching; küçük ve zemin örtüsü nesnelerde gölge kapalı; 1,2 m altı statik nesnelere mesafe cull'lu `LODGroup`; sahne başına occlusion culling bake; oyun sahnelerinde 1024 px üstü dokulara Android 1024/ASTC sınırı.
+- **Görsel denetim:** `Tools > RecycleGame > Audit Build Scenes` (`SceneAuditor`), her build sahnesinin nesne/üçgen/materyal/ışık/gölge sayılarını ve XR rig göz hizasından ekran görüntülerini üretir (batch'te `-nographics` olmadan çalıştırın).
+
 ### Quest performans ilkeleri
 
 - Baked ışığı ve light probe’ları mümkün olduğunca koruyun.
@@ -1302,6 +1315,8 @@ Kaynaklar:
 - [gitattributes Unity şablonu](https://github.com/gitattributes/gitattributes/blob/master/Unity.gitattributes)
 
 ## Lisans ve üçüncü taraf varlıklar
+
+**Poly Haven dokuları:** `Assets/_Game/Environment/Textures/PolyHaven` altındaki 12 doku seti (asphalt_02, bark_brown_02, gravel_floor, hexagonal_concrete_paving, leafy_grass, plaster_grey_04, plastered_wall, rock_face_03, seaworn_stone_tiles, snow_02, white_stucco_02, wood_planks) [polyhaven.com](https://polyhaven.com) üzerinden **CC0** lisansıyla alınmıştır; ticari kullanım serbesttir, atıf zorunlu değildir. 1K JPG olarak indirilmiş, roughness haritaları 512 px mask'e paketlenmiştir.
 
 Repo kökünde bu inceleme tarihinde bir `LICENSE`, `COPYING` veya toplu `ThirdPartyNotices` dosyası bulunmamaktadır. Bu nedenle projenin açık kaynak olduğu veya her içeriğin yeniden dağıtılabildiği varsayılmamalıdır.
 
